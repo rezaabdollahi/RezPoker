@@ -696,6 +696,22 @@
           </div>
         </div>
 
+        <!-- Network Server Mode (Multi-Bridge for Mixed Global/Iran/VPN Players) -->
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="text-xs text-gray-200 font-bold">🌐 پل اتصال جهانی (با و بدون VPN)</div>
+            <div class="text-[10px] text-gray-400">در حالت «پل چندسروره»، هر بازیکن از هر کشوری با سرورِ خودش به همین میز وصل میشه</div>
+          </div>
+          <select id="cfg-net-server" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-emerald-400/40 text-xs font-bold text-emerald-300 focus:border-emerald-400 focus:outline-none">
+            <option value="bridge" selected>پل چندسروره هوشمند (پیشنهادی)</option>
+            <option value="1">فقط HTTPS 443 (مناسب VPN)</option>
+            <option value="0">فقط EMQX (بدون VPN)</option>
+            <option value="2">بکاپ HiveMQ</option>
+            <option value="3">بکاپ Mosquitto</option>
+            <option value="4">بکاپ Eclipse 443</option>
+          </select>
+        </div>
+
         <!-- Action Buttons -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
           <button id="btn-create-online" type="button" class="py-3 px-4 rounded-xl bg-gradient-to-l from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 active:scale-[0.98] text-black font-black text-sm shadow-xl flex items-center justify-center gap-2 transition cursor-pointer">
@@ -1560,14 +1576,24 @@
   let lastReactionSentAt = 0;
   let reactionCooldownTimer = null;
 
-  const MQTT_BROKERS = [
-    'wss://broker.emqx.io:8084/mqtt',
-    'wss://broker.hivemq.com:8884/mqtt',
-    'wss://test.mosquitto.org:8081/mqtt'
+  const NET_TRANSPORTS = [
+    { type: 'mqtt', url: 'wss://broker.emqx.io:8084/mqtt', name: 'EMQX' },
+    { type: 'ntfy', url: 'https://ntfy.sh', name: 'HTTPS 443 (همگانی/VPN)' },
+    { type: 'mqtt', url: 'wss://broker.hivemq.com:8884/mqtt', name: 'HiveMQ' },
+    { type: 'mqtt', url: 'wss://test.mosquitto.org:8081/mqtt', name: 'Mosquitto' },
+    { type: 'mqtt', url: 'wss://mqtt.eclipseprojects.io:443/mqtt', name: 'Eclipse 443' }
   ];
+  const MQTT_BROKERS = NET_TRANSPORTS; // backward-compatible alias
   let netMode = 'offline'; // 'offline' | 'host' | 'client'
   let mqttClient = null;
-  let activeBrokerIdx = 0;
+  let activeBrokerIdx = 'auto';
+  let isHostBridge = false;
+  let avatarCache = {};
+  let lastSentHoleHand = {};
+  let lastStateBroadcastAt = 0;
+  let netMsgSeq = 0;
+  const seenNetMsgIds = new Set();
+  let clientProbeClients = [];
   let roomCode = '';
   let hostEpoch = 1;
   let wakeLockRef = null;
@@ -2425,14 +2451,267 @@
     return `rezpoker/shiraz/v2/${code.toUpperCase()}`;
   }
 
+  function toFlatNtfyTopic(topic) {
+    return 'rp_' + String(topic).replace(/^rezpoker\/shiraz\//, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
+  }
+
+  function createNtfyClient(baseUrl, initialTopics = []) {
+    const flatToOrig = new Map();
+    const topics = new Set();
+    const listeners = { connect: [], message: [] };
+    const seenIds = new Set();
+    let es = null;
+    let openTimer = null;
+    let closed = false;
+
+    const client = {
+      connected: false,
+      transportType: 'ntfy',
+      on(ev, fn) {
+        if (listeners[ev]) listeners[ev].push(fn);
+      },
+      subscribe(topic) {
+        const flat = toFlatNtfyTopic(topic);
+        flatToOrig.set(flat, topic);
+        if (!topics.has(flat)) {
+          topics.add(flat);
+          scheduleReconnect();
+        }
+      },
+      publish(topic, payloadStr) {
+        if (closed) return;
+        const flat = toFlatNtfyTopic(topic);
+        fetch(`${baseUrl}/${flat}`, {
+          method: 'POST',
+          body: payloadStr
+        }).catch(() => {});
+      },
+      reconnect() {
+        if (!closed) openStream();
+      },
+      end() {
+        closed = true;
+        client.connected = false;
+        if (openTimer) { clearTimeout(openTimer); openTimer = null; }
+        if (es) { try { es.close(); } catch (e) {} es = null; }
+      }
+    };
+
+    function emit(ev, ...args) {
+      for (const fn of (listeners[ev] || [])) {
+        try { fn(...args); } catch (e) {}
+      }
+    }
+
+    function openStream() {
+      if (closed || topics.size === 0) return;
+      if (es) { try { es.close(); } catch (e) {} es = null; }
+      const url = `${baseUrl}/${Array.from(topics).join(',')}/sse`;
+      try {
+        es = new EventSource(url);
+      } catch (e) {
+        return;
+      }
+      es.onopen = () => {
+        if (closed) return;
+        if (!client.connected) {
+          client.connected = true;
+          emit('connect');
+        }
+      };
+      es.onmessage = (ev) => {
+        if (closed || !ev || !ev.data) return;
+        let data;
+        try { data = JSON.parse(ev.data); } catch (e) { return; }
+        if (data.event === 'open') {
+          if (!client.connected) {
+            client.connected = true;
+            emit('connect');
+          }
+          return;
+        }
+        if (data.event === 'message') {
+          if (data.id) {
+            if (seenIds.has(data.id)) return;
+            seenIds.add(data.id);
+            if (seenIds.size > 250) {
+              const first = seenIds.values().next().value;
+              seenIds.delete(first);
+            }
+          }
+          const origTopic = flatToOrig.get(data.topic) || data.topic;
+          if (data.attachment && data.attachment.url) {
+            fetch(data.attachment.url)
+              .then(r => r.text())
+              .then(txt => { if (!closed) emit('message', origTopic, txt); })
+              .catch(() => {});
+          } else if (typeof data.message === 'string') {
+            emit('message', origTopic, data.message);
+          }
+        }
+      };
+    }
+
+    function scheduleReconnect() {
+      if (closed) return;
+      if (openTimer) clearTimeout(openTimer);
+      openTimer = setTimeout(() => {
+        openTimer = null;
+        openStream();
+      }, 30);
+    }
+
+    for (const t of initialTopics) {
+      const flat = toFlatNtfyTopic(t);
+      flatToOrig.set(flat, t);
+      topics.add(flat);
+    }
+    if (topics.size > 0) scheduleReconnect();
+    return client;
+  }
+
+  function createNetClient(brokerIdx, clientId, initialTopics = []) {
+    const spec = NET_TRANSPORTS[brokerIdx] || NET_TRANSPORTS[0];
+    if (spec.type === 'ntfy') {
+      return createNtfyClient(spec.url, initialTopics);
+    }
+    if (typeof mqtt === 'undefined') {
+      return { connected: false, transportType: 'mqtt', on() {}, subscribe() {}, publish() {}, reconnect() {}, end() {} };
+    }
+    const c = mqtt.connect(spec.url, {
+      clientId,
+      clean: true,
+      connectTimeout: 4000,
+      reconnectPeriod: 2000,
+      keepalive: 25
+    });
+    c.transportType = 'mqtt';
+    return c;
+  }
+
+  function isDuplicateNetMsg(msg) {
+    if (!msg || !msg._mid) return false;
+    if (seenNetMsgIds.has(msg._mid)) return true;
+    seenNetMsgIds.add(msg._mid);
+    if (seenNetMsgIds.size > 400) {
+      const first = seenNetMsgIds.values().next().value;
+      seenNetMsgIds.delete(first);
+    }
+    return false;
+  }
+
+  function createHostBridgeClient(indices, clientIdPrefix, initialTopics = []) {
+    const subClients = new Map(); // idx -> client
+    const connectedSet = new Set();
+    const subscribedTopics = new Set(initialTopics);
+    const listeners = { connect: [], message: [] };
+    let ntfyHasClientTraffic = false;
+    let firstConnectFired = false;
+    let closed = false;
+
+    const bridge = {
+      connected: false,
+      transportType: 'bridge',
+      activeNames() {
+        return Array.from(connectedSet).map(i => NET_TRANSPORTS[i]?.name || `#${i}`);
+      },
+      hasOnlyNtfy() {
+        return connectedSet.size === 1 && connectedSet.has(1);
+      },
+      on(ev, fn) {
+        if (listeners[ev]) listeners[ev].push(fn);
+      },
+      subscribe(topic) {
+        subscribedTopics.add(topic);
+        for (const [idx, c] of subClients.entries()) {
+          if (c.connected || NET_TRANSPORTS[idx]?.type === 'ntfy') {
+            try { c.subscribe(topic, { qos: 0 }); } catch (e) {}
+          }
+        }
+      },
+      publish(topic, payloadStr) {
+        if (closed) return;
+        const onlyNtfy = bridge.hasOnlyNtfy();
+        for (const [idx, c] of subClients.entries()) {
+          if (!c.connected) continue;
+          // Save ntfy.sh daily POST quota unless a client uses ntfy or ntfy is the only connected bridge
+          if (NET_TRANSPORTS[idx]?.type === 'ntfy' && !ntfyHasClientTraffic && !onlyNtfy) continue;
+          try { c.publish(topic, payloadStr, { qos: 0 }); } catch (e) {}
+        }
+      },
+      reconnect() {
+        if (closed) return;
+        for (const c of subClients.values()) {
+          if (!c.connected) { try { c.reconnect(); } catch (e) {} }
+        }
+      },
+      end() {
+        closed = true;
+        bridge.connected = false;
+        connectedSet.clear();
+        for (const c of subClients.values()) {
+          try { c.end(true); } catch (e) {}
+        }
+        subClients.clear();
+      }
+    };
+
+    function emit(ev, ...args) {
+      for (const fn of (listeners[ev] || [])) {
+        try { fn(...args); } catch (e) {}
+      }
+    }
+
+    for (const idx of indices) {
+      const cid = `${clientIdPrefix}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+      const c = createNetClient(idx, cid, initialTopics);
+      subClients.set(idx, c);
+
+      c.on('connect', () => {
+        if (closed) return;
+        connectedSet.add(idx);
+        bridge.connected = true;
+        for (const t of subscribedTopics) {
+          try { c.subscribe(t, { qos: 0 }); } catch (e) {}
+        }
+        const badge = document.getElementById('mode-badge');
+        if (badge && netMode === 'host' && connectedSet.size > 1) {
+          badge.textContent = `میزبان (${connectedSet.size} سرور هم‌زمان)`;
+        }
+        if (!firstConnectFired) {
+          firstConnectFired = true;
+          emit('connect');
+        } else {
+          // Another bridge leg came online — push current state if needed
+          if (NET_TRANSPORTS[idx]?.type === 'mqtt' && netMode === 'host' && gameState) {
+            try { broadcastState(); } catch (e) {}
+          }
+        }
+      });
+
+      c.on('message', (topic, payload) => {
+        if (closed) return;
+        if (NET_TRANSPORTS[idx]?.type === 'ntfy') {
+          ntfyHasClientTraffic = true;
+        }
+        emit('message', topic, payload, idx);
+      });
+    }
+
+    return bridge;
+  }
+
   function mqttPublish(topic, obj) {
     if (!mqttClient || !mqttClient.connected) return;
     try {
-      mqttClient.publish(topic, JSON.stringify(obj), { qos: 0 });
+      const enriched = (obj && typeof obj === 'object' && !obj._mid)
+        ? { ...obj, _mid: `${userProfile.id}_${++netMsgSeq}` }
+        : obj;
+      mqttClient.publish(topic, JSON.stringify(enriched), { qos: 0 });
     } catch (e) {}
   }
 
-  function sanitizeStateForPlayer(targetPlayerId) {
+  function sanitizeStateForPlayer(targetPlayerId, compactAvatars = false) {
     const revealAll = gameState.phase === 'SHOWDOWN';
     return {
       config: gameState.config,
@@ -2455,45 +2734,71 @@
       statusText: gameState.statusText,
       winningCardIds: gameState.winningCardIds,
       winnerIds: gameState.winnerIds,
-      players: gameState.players.map(p => ({
-        id: p.id,
-        name: p.name,
-        avatar: p.avatar,
-        chips: p.chips,
-        seatIndex: p.seatIndex,
-        isBot: p.isBot,
-        bet: p.bet,
-        totalBet: p.totalBet,
-        folded: p.folded,
-        allIn: p.allIn,
-        rebuysUsed: p.rebuysUsed || 0,
-        stats: ensurePlayerStats(p),
-        disconnected: !!p.disconnected,
-        hasActed: p.hasActed,
-        lastAction: p.lastAction,
-        hasCards: p.holeCards.length === 2,
-        holeCards: (p.id === targetPlayerId || (revealAll && !p.folded)) ? p.holeCards : []
-      }))
+      players: gameState.players.map(p => {
+        let av = p.avatar;
+        if (compactAvatars && typeof av === 'string' && av.startsWith('data:image')) {
+          avatarCache[p.id] = av;
+          av = '@c';
+        }
+        return {
+          id: p.id,
+          name: p.name,
+          avatar: av,
+          chips: p.chips,
+          seatIndex: p.seatIndex,
+          isBot: p.isBot,
+          bet: p.bet,
+          totalBet: p.totalBet,
+          folded: p.folded,
+          allIn: p.allIn,
+          rebuysUsed: p.rebuysUsed || 0,
+          stats: ensurePlayerStats(p),
+          disconnected: !!p.disconnected,
+          hasActed: p.hasActed,
+          lastAction: p.lastAction,
+          hasCards: p.holeCards.length === 2,
+          holeCards: (p.id === targetPlayerId || (revealAll && !p.folded)) ? p.holeCards : []
+        };
+      })
     };
   }
 
-  function broadcastState() {
+  function broadcastAvatars() {
+    if (netMode !== 'host' || !mqttClient || !mqttClient.connected || !roomCode || !gameState) return;
+    const base = topicBase(roomCode);
+    for (const p of gameState.players) {
+      if (typeof p.avatar === 'string' && p.avatar.startsWith('data:image')) {
+        avatarCache[p.id] = p.avatar;
+        mqttPublish(`${base}/public`, {
+          type: 'avatar_sync',
+          playerId: p.id,
+          avatar: p.avatar
+        });
+      }
+    }
+  }
+
+  function broadcastState(forceHoleCards = false) {
     if (netMode !== 'host' || !mqttClient || !mqttClient.connected || !roomCode) return;
     const base = topicBase(roomCode);
-    // 1. Public table state (no private opponent hole cards)
+    lastStateBroadcastAt = Date.now();
+    // 1. Public table state (compact avatars so payload stays < 2 KB on HTTPS & MQTT)
     mqttPublish(`${base}/public`, {
       type: 'state',
       hostId: userProfile.id,
-      state: sanitizeStateForPlayer('__PUBLIC__')
+      state: sanitizeStateForPlayer('__PUBLIC__', true)
     });
-    // 2. Private hole cards to each individual human player's private topic
+    // 2. Private hole cards to each human player (sent once per hand unless forced)
     for (const p of gameState.players) {
       if (!p.isBot && p.id !== userProfile.id && p.holeCards && p.holeCards.length === 2) {
-        mqttPublish(`${base}/priv/${p.id}`, {
-          type: 'hole_cards',
-          handNumber: gameState.handNumber,
-          holeCards: p.holeCards
-        });
+        if (forceHoleCards || lastSentHoleHand[p.id] !== gameState.handNumber) {
+          lastSentHoleHand[p.id] = gameState.handNumber;
+          mqttPublish(`${base}/priv/${p.id}`, {
+            type: 'hole_cards',
+            handNumber: gameState.handNumber,
+            holeCards: p.holeCards
+          });
+        }
       }
     }
   }
@@ -2545,8 +2850,14 @@
 
   function startHostHeartbeat() {
     if (hostHeartbeatInterval) clearInterval(hostHeartbeatInterval);
+    const isNtfyOnly = (mqttClient && mqttClient.transportType === 'ntfy') ||
+      (mqttClient && mqttClient.transportType === 'bridge' && mqttClient.hasOnlyNtfy && mqttClient.hasOnlyNtfy());
+    const intervalMs = isNtfyOnly ? 22000 : 4000;
     hostHeartbeatInterval = setInterval(() => {
       if (netMode === 'host' && mqttClient && mqttClient.connected && roomCode) {
+        const onlyNtfyNow = (mqttClient.transportType === 'ntfy') ||
+          (mqttClient.transportType === 'bridge' && mqttClient.hasOnlyNtfy && mqttClient.hasOnlyNtfy());
+        if (onlyNtfyNow && (Date.now() - lastStateBroadcastAt) < 18000) return;
         mqttPublish(`${topicBase(roomCode)}/public`, {
           type: 'hb',
           hostId: userProfile.id,
@@ -2554,11 +2865,12 @@
           ts: Date.now()
         });
       }
-    }, 3500);
+    }, intervalMs);
   }
 
   function handleHostIncomingMessage(msg) {
     if (!msg || typeof msg !== 'object' || !gameState) return;
+    if (isDuplicateNetMsg(msg)) return;
     if (msg.type === 'join' && msg.profile) {
       if (msg.profile.id === userProfile.id) return;
       const existing = gameState.players.find(p => p.id === msg.profile.id);
@@ -2600,7 +2912,9 @@
         });
         showToast(`${msg.profile.name} پشت میز نشست!`, 'success');
       }
+      lastSentHoleHand[msg.profile.id] = -1;
       syncAndRender();
+      setTimeout(() => broadcastAvatars(), 250);
     } else if (msg.type === 'action') {
       handlePlayerAction(msg.playerId, msg.action, msg.amount);
     } else if (msg.type === 'reaction') {
@@ -2635,42 +2949,66 @@
     }
   }
 
-  function startHostOnline(resumeBackup = null, brokerIdx = 0) {
-    if (typeof mqtt === 'undefined') {
-      showToast('کتابخانه اتصال آنلاین بارگذاری نشد. لطفاً اینترنت را چک کنید.', 'error');
-      return;
+  function startHostOnline(resumeBackup = null, brokerIdx = null, triedCount = 0) {
+    let useBridge = false;
+    if (brokerIdx === null) {
+      const sel = document.getElementById('cfg-net-server');
+      const val = sel ? sel.value : 'bridge';
+      if (val === 'bridge' || val === 'auto') {
+        useBridge = true;
+        brokerIdx = 'auto';
+      } else if (!isNaN(Number(val))) {
+        brokerIdx = Math.max(0, Math.min(NET_TRANSPORTS.length - 1, Number(val)));
+      } else {
+        useBridge = true;
+        brokerIdx = 'auto';
+      }
+    } else if (brokerIdx === 'auto' || brokerIdx === 'bridge') {
+      useBridge = true;
+      brokerIdx = 'auto';
     }
+
     cleanupNetwork();
     netMode = 'host';
+    isHostBridge = useBridge;
     activeBrokerIdx = brokerIdx;
     roomCode = resumeBackup ? resumeBackup.roomCode : generateRoomCode();
     hostEpoch = resumeBackup ? ((resumeBackup.hostEpoch || 1) + 1) : 1;
+    lastSentHoleHand = {};
 
-    showToast(brokerIdx === 0 ? 'در حال ساخت میز آنلاین...' : `تلاش با سرور جایگزین (${brokerIdx + 1})...`, 'info');
+    const spec = !useBridge ? (NET_TRANSPORTS[brokerIdx] || NET_TRANSPORTS[0]) : null;
+    if (useBridge) {
+      showToast('در حال ساخت میز با پل چندسروره (همه کشورها و VPNها)...', 'info');
+    } else {
+      showToast(triedCount === 0 ? `در حال ساخت میز روی ${spec.name}...` : `تلاش با سرور جایگزین: ${spec.name}...`, 'info');
+    }
     requestWakeLock();
 
     let connectedOnce = false;
-    const brokerUrl = MQTT_BROKERS[brokerIdx];
     const clientId = `rp_h_${userProfile.id}_${Math.random().toString(36).slice(2, 6)}`;
+    const base = topicBase(roomCode);
 
-    mqttClient = mqtt.connect(brokerUrl, {
-      clientId,
-      clean: true,
-      connectTimeout: 6000,
-      reconnectPeriod: 2000,
-      keepalive: 25
-    });
+    if (useBridge) {
+      // Connect simultaneously to EMQX (Iran direct / global fast), HTTPS 443 (VPN-proof), and HiveMQ (backup)
+      mqttClient = createHostBridgeClient([0, 1, 2], clientId, [`${base}/to_host`]);
+    } else {
+      mqttClient = createNetClient(brokerIdx, clientId, [`${base}/to_host`]);
+    }
 
     const fallbackTimer = setTimeout(() => {
       if (!connectedOnce && netMode === 'host') {
-        if (brokerIdx + 1 < MQTT_BROKERS.length) {
-          startHostOnline(resumeBackup, brokerIdx + 1);
+        if (useBridge) {
+          // If primary 3 bridge legs failed, try Mosquitto + Eclipse backups
+          startHostOnline(resumeBackup, 3, 1);
+        } else if (triedCount + 1 < NET_TRANSPORTS.length) {
+          const nextIdx = (Number(brokerIdx) + 1) % NET_TRANSPORTS.length;
+          startHostOnline(resumeBackup, nextIdx, triedCount + 1);
         } else {
-          showToast('اتصال به سرور آنلاین برقرار نشد. اینترنت خود را بررسی کنید.', 'error');
+          showToast('اتصال به هیچ‌کدام از سرورها برقرار نشد. اینترنت یا VPN را چک کنید.', 'error');
           cleanupNetwork();
         }
       }
-    }, 6500);
+    }, useBridge ? 6000 : 4500);
 
     mqttClient.on('connect', () => {
       clearTimeout(fallbackTimer);
@@ -2706,7 +3044,10 @@
         saveHostBackup();
         startHostHeartbeat();
         enterTableView();
-        showToast('میز آنلاین ساخته شد! لینک دعوت را برای دوستان بفرستید.', 'success');
+        const activeLabel = useBridge
+          ? (mqttClient.activeNames ? mqttClient.activeNames().join(' + ') : 'پل چندسروره')
+          : spec.name;
+        showToast(`میز آنلاین روی ${activeLabel} ساخته شد! لینک دعوت را بفرستید.`, 'success');
       } else {
         broadcastState();
       }
@@ -2770,7 +3111,7 @@
   function extractRoomInfo(rawInput) {
     const raw = (rawInput || '').trim();
     let code = '';
-    let brokerIdx = 0;
+    let brokerIdx = 'auto';
     if (!raw) return { code, brokerIdx };
     try {
       if (raw.includes('http://') || raw.includes('https://') || raw.includes('?room=')) {
@@ -2778,22 +3119,27 @@
         const param = u.searchParams.get('room');
         const b = u.searchParams.get('b');
         if (param) code = param.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (b !== null && !isNaN(Number(b))) brokerIdx = Math.max(0, Math.min(MQTT_BROKERS.length - 1, Number(b)));
+        if (b === 'auto' || b === 'bridge' || b === null) {
+          brokerIdx = 'auto';
+        } else if (!isNaN(Number(b))) {
+          brokerIdx = Math.max(0, Math.min(NET_TRANSPORTS.length - 1, Number(b)));
+        }
         return { code, brokerIdx };
       }
     } catch (e) {}
-    return { code: raw.toUpperCase().replace(/[^A-Z0-9]/g, ''), brokerIdx: 0 };
+    return { code: raw.toUpperCase().replace(/[^A-Z0-9]/g, ''), brokerIdx: 'auto' };
   }
 
   function getInviteLink() {
+    const bParam = isHostBridge ? 'auto' : String(activeBrokerIdx);
     try {
       const u = new URL(window.location.href);
       u.searchParams.set('room', roomCode);
-      u.searchParams.set('b', String(activeBrokerIdx));
+      u.searchParams.set('b', bParam);
       u.searchParams.delete('e');
       return u.toString();
     } catch (e) {
-      return `${window.location.origin || ''}${window.location.pathname || ''}?room=${roomCode}&b=${activeBrokerIdx}`;
+      return `${window.location.origin || ''}${window.location.pathname || ''}?room=${roomCode}&b=${bParam}`;
     }
   }
 
@@ -2822,10 +3168,6 @@
       showToast('لطفاً لینک دعوت یا کد میز معتبر وارد کنید.', 'warn');
       return;
     }
-    if (typeof mqtt === 'undefined') {
-      showToast('کتابخانه اتصال آنلاین بارگذاری نشد.', 'error');
-      return;
-    }
 
     cleanupNetwork();
     netMode = 'client';
@@ -2834,67 +3176,44 @@
     hasJoinedRoom = false;
     lastHostActivityAt = Date.now();
 
-    showToast(`در حال اتصال به میز ${clean}...`, 'info');
-
-    const brokerUrl = MQTT_BROKERS[bIdx] || MQTT_BROKERS[0];
-    const clientId = `rp_c_${userProfile.id}_${Math.random().toString(36).slice(2, 6)}`;
     const base = topicBase(clean);
+    const subTopics = [`${base}/public`, `${base}/priv/${userProfile.id}`];
 
-    mqttClient = mqtt.connect(brokerUrl, {
-      clientId,
-      clean: true,
-      connectTimeout: 7000,
-      reconnectPeriod: 2000,
-      keepalive: 25
-    });
+    // Decide probe order: if 'auto', race EMQX (0) + HTTPS 443 (1) immediately, then HiveMQ (2) + Mosquitto (3)
+    const primaryIndices = (bIdx === 'auto' || bIdx === 'bridge')
+      ? [0, 1]
+      : [Number(bIdx)];
+    const secondaryIndices = (bIdx === 'auto' || bIdx === 'bridge')
+      ? [2, 3]
+      : [0, 1, 2].filter(i => i !== Number(bIdx));
 
-    mqttClient.on('connect', () => {
-      mqttClient.subscribe(`${base}/public`, { qos: 0 });
-      mqttClient.subscribe(`${base}/priv/${userProfile.id}`, { qos: 0 });
+    showToast(`در حال پیدا کردن سریع‌ترین سرور برای میز ${clean}...`, 'info');
 
-      const sendJoinReq = () => {
-        if (netMode === 'client' && mqttClient && mqttClient.connected) {
-          mqttPublish(`${base}/to_host`, { type: 'join', profile: userProfile });
-        }
-      };
+    let lockedClient = null;
 
-      sendJoinReq();
-      let attempts = 0;
-      if (clientJoinRetryInterval) clearInterval(clientJoinRetryInterval);
-      clientJoinRetryInterval = setInterval(() => {
-        if (hasJoinedRoom || netMode !== 'client') {
-          clearInterval(clientJoinRetryInterval);
-          clientJoinRetryInterval = null;
-          return;
-        }
-        attempts++;
-        if (attempts >= 5) {
-          clearInterval(clientJoinRetryInterval);
-          clientJoinRetryInterval = null;
-          // Check if user accidentally opened their own recent host link
-          try {
-            const raw = localStorage.getItem('rezpoker_host_backup_v1');
-            if (raw) {
-              const bk = JSON.parse(raw);
-              if (bk && bk.roomCode === clean && (Date.now() - bk.savedAt) < 1800000) {
-                showToast('شما میزبان همین میز بودید — در حال بازیابی میز...', 'info');
-                startHostOnline(bk, bk.brokerIdx || 0);
-                return;
-              }
-            }
-          } catch (e) {}
-          showToast('پاسخی از میزبان دریافت نشد — مطمئن شوید صفحه میزبان باز است.', 'error');
-          cleanupNetwork();
-          return;
-        }
-        sendJoinReq();
-      }, 2000);
-    });
-
-    mqttClient.on('message', (topic, payload) => {
+    function handleIncomingClientMessage(topic, payload, sourceClient, sourceIdx) {
       let msg;
       try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
       if (!msg || typeof msg !== 'object') return;
+
+      // Lock onto the first transport that delivers a valid message from the Host
+      if (!lockedClient && netMode === 'client' && (msg.type === 'state' || msg.type === 'error' || msg.type === 'hole_cards')) {
+        lockedClient = sourceClient;
+        mqttClient = sourceClient;
+        activeBrokerIdx = sourceIdx;
+        // Close all losing probe connections cleanly
+        for (const p of clientProbeClients) {
+          if (p !== sourceClient) {
+            try { p.end(true); } catch (e) {}
+          }
+        }
+        clientProbeClients = [];
+        const winSpec = NET_TRANSPORTS[sourceIdx];
+        if (winSpec) showToast(`وصل شدید! (${winSpec.name})`, 'success');
+      }
+
+      if (lockedClient && sourceClient !== lockedClient) return;
+      if (isDuplicateNetMsg(msg)) return;
 
       // If we got promoted to host, handle to_host messages
       if (netMode === 'host' && topic.endsWith('/to_host')) {
@@ -2919,6 +3238,16 @@
         if (rb) { rb.classList.add('hidden'); rb.classList.remove('flex'); }
 
         gameState = msg.state;
+        // Hydrate cached custom avatars
+        if (gameState && Array.isArray(gameState.players)) {
+          for (const p of gameState.players) {
+            if (p.avatar === '@c') {
+              p.avatar = avatarCache[p.id] || PRESET_AVATARS[p.seatIndex % PRESET_AVATARS.length];
+            } else if (typeof p.avatar === 'string' && p.avatar.startsWith('data:image')) {
+              avatarCache[p.id] = p.avatar;
+            }
+          }
+        }
         // Restore our own private hole cards into our player object
         const me = gameState.players.find(p => p.id === userProfile.id);
         if (me && myPrivateCards.length === 2 && gameState.phase !== 'WAITING' && !me.folded) {
@@ -2930,6 +3259,14 @@
           enterTableView();
         } else {
           renderTable();
+        }
+      } else if (msg.type === 'avatar_sync') {
+        if (msg.playerId && msg.avatar) {
+          avatarCache[msg.playerId] = msg.avatar;
+          if (gameState && Array.isArray(gameState.players)) {
+            const pl = gameState.players.find(p => p.id === msg.playerId);
+            if (pl) { pl.avatar = msg.avatar; renderTable(); }
+          }
         }
       } else if (msg.type === 'hole_cards') {
         lastHostActivityAt = Date.now();
@@ -2966,13 +3303,83 @@
         showToast(msg.message, 'error');
         leaveTable();
       }
-    });
+    }
 
-    // Watchdog: if host heartbeat stops for > 11s, trigger automatic Host Migration!
+    function sendJoinOnClient(c) {
+      if (netMode !== 'client' || hasJoinedRoom || !c || !c.connected) return;
+      try {
+        const joinObj = { type: 'join', profile: userProfile, _mid: `${userProfile.id}_${++netMsgSeq}` };
+        c.publish(`${base}/to_host`, JSON.stringify(joinObj), { qos: 0 });
+      } catch (e) {}
+    }
+
+    function launchProbe(idx) {
+      if (netMode !== 'client' || hasJoinedRoom || lockedClient) return;
+      const spec = NET_TRANSPORTS[idx];
+      if (!spec) return;
+      if (spec.type === 'mqtt' && typeof mqtt === 'undefined') return;
+      const cid = `rp_c_${userProfile.id}_${idx}_${Math.random().toString(36).slice(2, 5)}`;
+      const c = createNetClient(idx, cid, subTopics);
+      clientProbeClients.push(c);
+
+      c.on('connect', () => {
+        if (netMode !== 'client' || (lockedClient && lockedClient !== c)) return;
+        try {
+          c.subscribe(`${base}/public`, { qos: 0 });
+          c.subscribe(`${base}/priv/${userProfile.id}`, { qos: 0 });
+        } catch (e) {}
+        sendJoinOnClient(c);
+      });
+
+      c.on('message', (topic, payload) => {
+        handleIncomingClientMessage(topic, payload, c, idx);
+      });
+    }
+
+    // Launch primary probes immediately in parallel (e.g., EMQX + HTTPS 443)
+    for (const idx of primaryIndices) launchProbe(idx);
+
+    let attempts = 0;
+    if (clientJoinRetryInterval) clearInterval(clientJoinRetryInterval);
+    clientJoinRetryInterval = setInterval(() => {
+      if (hasJoinedRoom || netMode !== 'client') {
+        clearInterval(clientJoinRetryInterval);
+        clientJoinRetryInterval = null;
+        return;
+      }
+      attempts++;
+      // After 3.6s (2nd tick), also launch secondary backup probes in parallel
+      if (attempts === 2) {
+        for (const idx of secondaryIndices) launchProbe(idx);
+      }
+      if (attempts >= 6) {
+        clearInterval(clientJoinRetryInterval);
+        clientJoinRetryInterval = null;
+        // Check if user accidentally opened their own recent host link
+        try {
+          const raw = localStorage.getItem('rezpoker_host_backup_v1');
+          if (raw) {
+            const bk = JSON.parse(raw);
+            if (bk && bk.roomCode === clean && (Date.now() - bk.savedAt) < 1800000) {
+              showToast('شما میزبان همین میز بودید — در حال بازیابی میز...', 'info');
+              startHostOnline(bk, bk.brokerIdx || 'auto');
+              return;
+            }
+          }
+        } catch (e) {}
+        showToast('پاسخی از میزبان دریافت نشد — مطمئن شوید صفحه میزبان باز است.', 'error');
+        cleanupNetwork();
+        return;
+      }
+      for (const c of clientProbeClients) sendJoinOnClient(c);
+    }, 2000);
+
+    // Watchdog: if host heartbeat stops, trigger automatic Host Migration!
     if (clientWatchdogInterval) clearInterval(clientWatchdogInterval);
     clientWatchdogInterval = setInterval(() => {
       if (netMode !== 'client' || !hasJoinedRoom || !gameState) return;
-      if (Date.now() - lastHostActivityAt > 11500) {
+      const limitMs = (NET_TRANSPORTS[activeBrokerIdx]?.type === 'ntfy') ? 58000 : 12500;
+      if (Date.now() - lastHostActivityAt > limitMs) {
         const rb = document.getElementById('reconnect-banner');
         if (rb) { rb.classList.remove('hidden'); rb.classList.add('flex'); }
         const candidates = gameState.players
@@ -2997,6 +3404,14 @@
     if (clientJoinRetryInterval) { clearInterval(clientJoinRetryInterval); clientJoinRetryInterval = null; }
     const rb = document.getElementById('reconnect-banner');
     if (rb) { rb.classList.add('hidden'); rb.classList.remove('flex'); }
+    if (clientProbeClients.length) {
+      for (const p of clientProbeClients) {
+        if (p !== mqttClient) {
+          try { p.end(true); } catch (e) {}
+        }
+      }
+      clientProbeClients = [];
+    }
     if (mqttClient) {
       if (netMode === 'client' && roomCode && mqttClient.connected) {
         mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'leave', playerId: userProfile.id });
@@ -3004,6 +3419,7 @@
       try { mqttClient.end(true); } catch (e) {}
       mqttClient = null;
     }
+    isHostBridge = false;
   }
 
   /* =========================================================
@@ -3810,6 +4226,16 @@
       sfx.ensure();
       startOfflineBots();
     });
+    const netSel = document.getElementById('cfg-net-server');
+    if (netSel) {
+      try {
+        const savedNet = localStorage.getItem('rezpoker_net_pref');
+        if (savedNet !== null) netSel.value = (savedNet === 'auto') ? 'bridge' : savedNet;
+      } catch (e) {}
+      netSel.addEventListener('change', () => {
+        try { localStorage.setItem('rezpoker_net_pref', netSel.value); } catch (e) {}
+      });
+    }
     document.getElementById('btn-create-online').addEventListener('click', () => {
       sfx.ensure();
       startHostOnline();
