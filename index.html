@@ -580,12 +580,12 @@
     </div>
   </div>
 
-  <!-- Top HUD Bar (Safe-area & Mobile-optimized) -->
+  <!-- Top HUD Bar (Ultra-compact Safe-area & Mobile-optimized) -->
   <header class="w-full bg-black/65 backdrop-blur-md border-b border-amber-500/20 z-30 shrink-0" style="padding-top: env(safe-area-inset-top);">
-    <div id="header-top-row" class="w-full px-3 py-2 flex items-center justify-between gap-2">
-      <!-- Brand (shown in Lobby; hidden in-table to keep top bar clean) -->
+    <div id="header-top-row" class="w-full px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+      <!-- Brand (shown in Lobby; hidden in-table to keep top bar ultra-clean) -->
       <div id="header-brand" class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center shadow-lg shrink-0 text-black font-black text-base">
+        <div class="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center shadow-lg shrink-0 text-black font-black text-sm">
           ♠
         </div>
         <div class="min-w-0">
@@ -593,44 +593,45 @@
         </div>
       </div>
 
-      <!-- Right Controls -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-stats-open" type="button" class="hidden w-8 h-8 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="آمار میز">📊</button>
-        <button id="btn-fullscreen" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="تمام‌صفحه (مخفی کردن نوار مرورگر)">⛶</button>
-        <button id="btn-landscape" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="حالت افقی (Landscape)">📲</button>
-        <button id="btn-sound" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="صدا">🔊</button>
-        <button id="btn-install-help" type="button" class="px-2 h-8 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-[11px] font-bold transition cursor-pointer flex items-center gap-1 shrink-0" title="نصب روی گوشی">
+      <!-- Single compact Invite button (shown in-table in Online Mode) -->
+      <div id="room-code-bar" class="hidden items-center shrink-0">
+        <button id="share-room-btn" type="button" class="px-2.5 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-black font-black text-[11px] flex items-center gap-1 shadow transition cursor-pointer">
+          <span>🔗</span><span>دعوت</span>
+        </button>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-1 shrink-0 mr-auto">
+        <button id="btn-stats-open" type="button" class="hidden w-7 h-7 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="آمار میز">📊</button>
+        <button id="btn-fullscreen" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="تمام‌صفحه (مخفی کردن نوار مرورگر)">⛶</button>
+        <button id="btn-landscape" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="حالت افقی (Landscape)">📲</button>
+        <button id="btn-sound" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="صدا">🔊</button>
+        <button id="btn-install-help" type="button" class="px-2 h-7 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-[11px] font-bold transition cursor-pointer flex items-center gap-1 shrink-0" title="نصب روی گوشی">
           <span>📱</span><span class="hidden sm:inline">نصب روی گوشی</span>
         </button>
-        <button id="btn-profile-open" type="button" class="flex items-center gap-1.5 pl-2 pr-1 h-8 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 transition cursor-pointer shrink-0">
-          <img id="header-avatar" src="" alt="پروفایل" class="w-6 h-6 rounded-full object-cover bg-emerald-800 border border-amber-400/50 shrink-0" />
+        <button id="btn-profile-open" type="button" class="flex items-center gap-1.5 pl-2 pr-1 h-7 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 transition cursor-pointer shrink-0">
+          <img id="header-avatar" src="" alt="پروفایل" class="w-5 h-5 rounded-full object-cover bg-emerald-800 border border-amber-400/50 shrink-0" />
           <span id="header-name" class="text-xs font-bold text-white max-w-[58px] sm:max-w-[90px] truncate">شما</span>
         </button>
-        <button id="btn-leave-table" type="button" class="hidden px-2.5 h-8 rounded-lg bg-red-600/85 hover:bg-red-500 text-white text-xs font-bold transition cursor-pointer shrink-0">خروج</button>
+        <button id="btn-leave-table" type="button" class="hidden px-2.5 h-7 rounded-lg bg-red-600/85 hover:bg-red-500 text-white text-[11px] font-bold transition cursor-pointer shrink-0">خروج</button>
       </div>
     </div>
 
-    <!-- In-Table Sub-Bar: Status/Server Badge + Blinds HUD + Share Invite Link -->
-    <div id="table-subbar" class="hidden w-full px-3 py-1.5 bg-emerald-950/60 border-t border-white/10 items-center justify-between gap-2 text-xs flex-wrap">
-      <div id="blinds-hud" class="flex items-center gap-2 min-w-0 flex-wrap">
+    <!-- Single-Line Ultra-Thin Sub-Bar: Status/Server Badge + Blinds HUD -->
+    <div id="table-subbar" class="hidden w-full px-2.5 py-1 bg-emerald-950/60 border-t border-white/10 items-center justify-between gap-2 text-[11px] flex-nowrap overflow-hidden">
+      <div id="blinds-hud" class="flex items-center gap-1.5 min-w-0 flex-nowrap overflow-hidden w-full justify-between">
         <span id="mode-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-bold whitespace-nowrap shrink-0">آفلاین</span>
-        <div class="flex items-center gap-1 shrink-0">
-          <span class="text-gray-400 text-[11px]">بلایند:</span>
-          <span id="hud-blinds" class="font-extrabold text-amber-300" dir="ltr">50 / 100</span>
+        <div class="flex items-center gap-1.5 min-w-0 truncate">
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-gray-400 text-[10px]">بلایند:</span>
+            <span id="hud-blinds" class="font-extrabold text-amber-300" dir="ltr">50 / 100</span>
+          </div>
+          <span class="text-amber-500/40">|</span>
+          <div class="flex items-center gap-1 text-[10px] text-emerald-200 truncate">
+            <span id="hud-level-icon">🃏</span>
+            <span id="hud-level-timer">۵ دست</span>
+          </div>
         </div>
-        <span class="text-amber-500/40">|</span>
-        <div class="flex items-center gap-1 text-[11px] text-emerald-200 truncate">
-          <span id="hud-level-icon">🃏</span>
-          <span id="hud-level-timer">۵ دست</span>
-        </div>
-      </div>
-
-      <!-- Share Invite Link Controls (Online Mode) -->
-      <div id="room-code-bar" class="hidden items-center gap-1.5 shrink-0">
-        <button id="share-room-btn" type="button" class="px-2.5 py-1 rounded-full bg-amber-500 hover:bg-amber-400 active:scale-95 text-black font-black text-[11px] flex items-center gap-1 shadow transition cursor-pointer">
-          <span>🔗</span><span>اشتراک لینک دعوت</span>
-        </button>
-        <button id="copy-room-btn" type="button" class="px-2 py-1 rounded-full bg-white/10 hover:bg-white/20 text-amber-200 border border-amber-400/30 font-bold text-[11px] transition cursor-pointer" title="کپی لینک دعوت">📋 کپی</button>
       </div>
     </div>
   </header>
@@ -646,6 +647,18 @@
       <button id="btn-join-invited" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-black font-black text-sm shadow-xl transition cursor-pointer shrink-0">
         🚀 ورود مستقیم به میز
       </button>
+    </div>
+
+    <!-- Host Offline / Reclaim Room Banner (shown only if host doesn't answer after 14s, never splits silently!) -->
+    <div id="empty-room-banner" class="hidden w-full max-w-4xl bg-amber-950/85 border-2 border-amber-400/70 rounded-2xl p-3.5 shadow-2xl flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="text-center sm:text-right">
+        <div id="empty-room-title" class="text-sm font-black text-amber-300">⏳ میزبان این میز الان پاسخ نداد!</div>
+        <div class="text-xs text-amber-100/90 mt-1">اگر میزبان الان توی واتساپه صبر کن و «تلاش مجدد» بزن؛ اگر میز قبلی بسته شده و می‌خوای با همین لینک میزبان جدید بشی، دکمه دوم رو بزن.</div>
+      </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+        <button id="btn-retry-join-room" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-xs shadow transition cursor-pointer">🔄 تلاش مجدد</button>
+        <button id="btn-claim-empty-room" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-black font-black text-xs shadow transition cursor-pointer">👑 میزبان همین کد شو</button>
+      </div>
     </div>
 
     <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-4 sm:my-auto">
@@ -3544,8 +3557,12 @@
           hostEpoch,
           ts: now
         });
-        // Lightweight presence sweep every ~6s; broadcasts ONLY if someone's online status flipped
+        // In WAITING lobby, periodically broadcast state every ~4s so newly joining friends lock on instantly
         hbTicks++;
+        if (hbTicks % 2 === 0 && gameState && gameState.phase === 'WAITING' && Date.now() - lastStateBroadcastAt > 3500) {
+          broadcastState();
+        }
+        // Lightweight presence sweep every ~6s; broadcasts ONLY if someone's online status flipped
         if (hbTicks % 3 === 0 && gameState && Array.isArray(gameState.players)) {
           let presenceChanged = false;
           for (const p of gameState.players) {
@@ -3703,6 +3720,7 @@
 
   function demoteSelfToClient(targetRoomCode) {
     if (netMode !== 'host' || !targetRoomCode) return;
+    try { localStorage.removeItem('rezpoker_host_backup_v1'); } catch (e) {}
     showToast('🔄 میزبان جدیدی روی میز فعال شد — در حال همگام‌سازی خودکار...', 'info');
     joinOnlineRoom(targetRoomCode, 'auto');
   }
@@ -3758,7 +3776,7 @@
 
     if (useBridge) {
       // Connect simultaneously to EMQX (Iran direct / global fast), Nostr Port 443 relays (nos.lol + damus.io — VPN-proof), and HiveMQ
-      mqttClient = createHostBridgeClient([0, 1, 2, 3], clientId, [`${base}/to_host`, `${base}/public`]);
+      mqttClient = createHostBridgeClient([0, 1, 2, 3, 4], clientId, [`${base}/to_host`, `${base}/public`]);
     } else {
       mqttClient = createNetClient(brokerIdx, clientId, [`${base}/to_host`, `${base}/public`]);
     }
@@ -3850,7 +3868,7 @@
     // Upgrade to Multi-Bridge across all relays so Iran/global players stay seamlessly connected
     const oldClient = mqttClient;
     const bridgeId = `rp_h_${userProfile.id}_${Math.random().toString(36).slice(2, 6)}`;
-    mqttClient = createHostBridgeClient([0, 1, 2, 3], bridgeId, [`${base}/to_host`, `${base}/public`]);
+    mqttClient = createHostBridgeClient([0, 1, 2, 3, 4], bridgeId, [`${base}/to_host`, `${base}/public`]);
     mqttClient.on('message', (topic, payload) => {
       try {
         const msg = JSON.parse(payload.toString());
@@ -4001,13 +4019,11 @@
     const base = topicBase(clean);
     const subTopics = [`${base}/public`, `${base}/priv/${userProfile.id}`];
 
-    // Decide probe order: if 'auto', race EMQX (0) + Nostr 443 relays (1, 2) immediately, then HiveMQ (3) + Mosquitto (4)
+    // Probe ALL 5 servers immediately in parallel (EMQX + HiveMQ + Mosquitto + Nostr 443 relays) so Iran/global always overlap!
     const primaryIndices = (bIdx === 'auto' || bIdx === 'bridge')
-      ? [0, 1, 2]
-      : [Number(bIdx)];
-    const secondaryIndices = (bIdx === 'auto' || bIdx === 'bridge')
-      ? [3, 4]
-      : [0, 1, 2, 3].filter(i => i !== Number(bIdx));
+      ? [0, 3, 4, 1, 2]
+      : [Number(bIdx), ...[0, 3, 4, 1, 2].filter(i => i !== Number(bIdx))];
+    const secondaryIndices = [];
 
     showToast(`در حال پیدا کردن سریع‌ترین سرور برای میز ${clean}...`, 'info');
 
@@ -4236,24 +4252,42 @@
       if (attempts === 2) {
         for (const idx of secondaryIndices) launchProbe(idx, false);
       }
-      // Wait 8s (4 ticks) so backup relays have time to answer before claiming an empty room
-      if (attempts >= 4) {
+      // Wait 14s (7 ticks) across all 5 servers; NEVER silently create a duplicate solo table!
+      if (attempts >= 7) {
         clearInterval(clientJoinRetryInterval);
         clientJoinRetryInterval = null;
-        // Check if user accidentally opened their own recent host link
-        try {
-          const raw = localStorage.getItem('rezpoker_host_backup_v1');
-          if (raw) {
-            const bk = JSON.parse(raw);
-            if (bk && bk.roomCode === clean && (Date.now() - bk.savedAt) < 1800000) {
-              showToast('شما میزبان همین میز بودید — در حال بازیابی میز...', 'info');
-              startHostOnline(bk, bk.brokerIdx || 'auto');
-              return;
-            }
-          }
-        } catch (e) {}
-        showToast(`👑 میز ${clean} الان میزبان نداشت — شما میزبان سرور شدی و میز با همون لینک باز شد!`, 'success');
-        startHostOnline(null, 'auto', 0, clean);
+        cleanupNetwork();
+        const eb = document.getElementById('empty-room-banner');
+        const et = document.getElementById('empty-room-title');
+        if (et) et.textContent = `⏳ میزبان میز ${clean} الان پاسخ نداد!`;
+        if (eb) {
+          eb.classList.remove('hidden');
+          eb.classList.add('flex');
+          eb.dataset.roomCode = clean;
+          const retryBtn = document.getElementById('btn-retry-join-room');
+          const claimBtn = document.getElementById('btn-claim-empty-room');
+          if (retryBtn) retryBtn.onclick = () => {
+            eb.classList.add('hidden');
+            eb.classList.remove('flex');
+            joinOnlineRoom(clean, 'auto');
+          };
+          if (claimBtn) claimBtn.onclick = () => {
+            eb.classList.add('hidden');
+            eb.classList.remove('flex');
+            try {
+              const raw = localStorage.getItem('rezpoker_host_backup_v1');
+              if (raw) {
+                const bk = JSON.parse(raw);
+                if (bk && bk.roomCode === clean && (Date.now() - bk.savedAt) < 1800000) {
+                  startHostOnline(bk, 'auto', 0, clean);
+                  return;
+                }
+              }
+            } catch (e) {}
+            startHostOnline(null, 'auto', 0, clean);
+          };
+        }
+        showToast(`میزبان میز ${clean} هنوز آنلاین نشد — می‌توانید دوباره تلاش کنید یا میزبان جدید شوید.`, 'warn');
         return;
       }
       for (const c of clientProbeClients) sendJoinOnClient(c);
@@ -4960,6 +4994,10 @@
     if (hb) hb.classList.add('hidden');
     const profBtn = document.getElementById('btn-profile-open');
     if (profBtn) profBtn.classList.add('hidden');
+    const instBtn = document.getElementById('btn-install-help');
+    if (instBtn) instBtn.classList.add('hidden');
+    const emptyBan = document.getElementById('empty-room-banner');
+    if (emptyBan) { emptyBan.classList.add('hidden'); emptyBan.classList.remove('flex'); }
 
     const modeBadge = document.getElementById('mode-badge');
     modeBadge.classList.remove('hidden');
@@ -5019,6 +5057,8 @@
     if (hb) hb.classList.remove('hidden');
     const profBtn = document.getElementById('btn-profile-open');
     if (profBtn) profBtn.classList.remove('hidden');
+    const instBtn = document.getElementById('btn-install-help');
+    if (instBtn) instBtn.classList.remove('hidden');
     document.getElementById('stats-modal').classList.add('hidden');
     document.getElementById('mode-badge').classList.add('hidden');
     document.getElementById('room-code-bar').classList.add('hidden');
@@ -5677,9 +5717,6 @@
     });
     document.getElementById('share-room-btn').addEventListener('click', shareInviteLink);
     document.getElementById('btn-felt-share').addEventListener('click', shareInviteLink);
-    document.getElementById('copy-room-btn').addEventListener('click', () => {
-      if (roomCode) copyTextSafe(getInviteLink());
-    });
     document.getElementById('btn-leave-table').addEventListener('click', leaveTable);
 
     // Modals
