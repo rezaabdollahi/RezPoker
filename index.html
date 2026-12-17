@@ -1364,7 +1364,10 @@
   let netMode = 'offline'; // 'offline' | 'host' | 'client'
   let peer = null;
   let roomCode = '';
+  let hostEpoch = 1;
   let hostConn = null;
+  let wakeLockRef = null;
+  let migrationTimer = null;
   const clientConns = new Map(); // peerId -> DataConnection
 
   // Authoritative table state (kept on host / offline; public snapshot sent to clients)
@@ -1382,6 +1385,8 @@
   function createInitialGameState(cfg) {
     return {
       config: { ...cfg },
+      hostId: userProfile.id,
+      hostEpoch: 1,
       phase: 'WAITING', // WAITING | PREFLOP | FLOP | TURN | RIVER | SHOWDOWN
       handNumber: 0,
       blindLevel: 1,
@@ -2170,6 +2175,8 @@
     const revealAll = gameState.phase === 'SHOWDOWN';
     return {
       config: gameState.config,
+      hostId: gameState.hostId,
+      hostEpoch: gameState.hostEpoch || 1,
       phase: gameState.phase,
       handNumber: gameState.handNumber,
       blindLevel: gameState.blindLevel,
@@ -2230,7 +2237,7 @@
   }
 
   function syncAndRender() {
-    if (netMode === 'host') broadcastState();
+    if (netMode === 'host') { broadcastState(); saveHostBackup(); }
     const reactWrap = document.getElementById('reaction-btn-wrap');
     if (reactWrap && gameState) {
       reactWrap.classList.toggle('hidden', !gameState.config.allowReactions);
@@ -2241,51 +2248,51 @@
     updateTurnTimerVisual();
   }
 
-  function startHostOnline() {
-    if (typeof Peer === 'undefined') {
-      showToast('کتابخانه اتصال آنلاین در دسترس نیست. می‌توانید حالت تست با ربات‌ها را اجرا کنید.', 'error');
-      return;
-    }
-    cleanupNetwork();
-    netMode = 'host';
-    roomCode = generateRoomCode();
-    const peerId = 'pokerclub-' + roomCode.toLowerCase();
+  function getHostPeerId(code, epoch = 1) {
+    const base = 'pokerclub-' + code.toLowerCase();
+    return epoch <= 1 ? base : `${base}-e${epoch}`;
+  }
 
-    showToast('در حال ساخت میز آنلاین رایگان...', 'info');
+  function saveHostBackup() {
+    if (netMode !== 'host' || !gameState || !roomCode) return;
+    try {
+      localStorage.setItem('rezpoker_host_backup_v1', JSON.stringify({
+        roomCode,
+        hostEpoch: gameState.hostEpoch || 1,
+        savedAt: Date.now(),
+        state: sanitizeStateForPlayer(userProfile.id)
+      }));
+    } catch (e) {}
+  }
 
-    peer = new Peer(peerId, { debug: 0 });
-    peer.on('open', () => {
-      gameState = createInitialGameState(appConfig);
-      gameState.players.push({
-        id: userProfile.id,
-        name: userProfile.name,
-        avatar: userProfile.avatar,
-        chips: appConfig.startingChips,
-        seatIndex: 0,
-        isBot: false,
-        bet: 0, totalBet: 0, folded: false, allIn: false, hasActed: false,
-        holeCards: [], lastAction: 'میزبان', peerId: 'HOST'
-      });
-      gameState.statusText = 'میز ردیفه کاکو! لینک دعوت رو بفرست تا رفقا بیان.';
-      enterTableView();
-      showToast('میز ساخته شد! لینک دعوت را برای دوستان بفرستید.', 'success');
+  function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLockRef) {
+        navigator.wakeLock.request('screen').then(lock => {
+          wakeLockRef = lock;
+          lock.addEventListener('release', () => { wakeLockRef = null; });
+        }).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  function attachHostPeerListeners(activePeer) {
+    activePeer.on('disconnected', () => {
+      if (netMode === 'host' && activePeer && !activePeer.destroyed) {
+        try { activePeer.reconnect(); } catch (e) {}
+      }
     });
 
-    peer.on('connection', (conn) => {
+    activePeer.on('connection', (conn) => {
       conn.on('open', () => {
         clientConns.set(conn.peer, conn);
       });
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'join') {
-          if (gameState.players.length >= gameState.config.maxSeats) {
+          if (gameState.players.length >= gameState.config.maxSeats && !gameState.players.some(p => p.id === msg.profile.id)) {
             conn.send({ type: 'error', message: 'ظرفیت این میز تکمیل است.' });
             return;
-          }
-          // Find first empty seat
-          let seatIdx = -1;
-          for (let i = 0; i < gameState.config.maxSeats; i++) {
-            if (!gameState.players.some(p => p.seatIndex === i)) { seatIdx = i; break; }
           }
           const existing = gameState.players.find(p => p.id === msg.profile.id);
           if (existing) {
@@ -2300,6 +2307,10 @@
             }
             showToast(`${existing.name} دوباره به میز برگشت!`, 'success');
           } else {
+            let seatIdx = -1;
+            for (let i = 0; i < gameState.config.maxSeats; i++) {
+              if (!gameState.players.some(p => p.seatIndex === i)) { seatIdx = i; break; }
+            }
             gameState.players.push({
               id: msg.profile.id,
               name: msg.profile.name || 'بازیکن',
@@ -2345,7 +2356,6 @@
           pl.disconnected = true;
           pl.lastAction = 'قطع اتصال';
           showToast(`اتصال ${pl.name} قطع شد (صندلی او حفظ می‌شود).`, 'warn');
-          // Do not remove their seat/chips; if it is their turn, auto check/fold cleanly
           if (gameState.turnSeat === pl.seatIndex && gameState.phase !== 'WAITING' && gameState.phase !== 'SHOWDOWN') {
             const toCall = Math.max(0, gameState.currentBet - pl.bet);
             handlePlayerAction(pl.id, toCall === 0 ? 'check_call' : 'fold', 0, true);
@@ -2356,10 +2366,146 @@
       });
     });
 
-    peer.on('error', (err) => {
+    activePeer.on('error', (err) => {
       showToast('خطا در اتصال آنلاین: ' + (err.type || 'عدم دسترسی به شبکه'), 'error');
     });
   }
+
+  function startHostOnline(resumeBackup = null) {
+    if (typeof Peer === 'undefined') {
+      showToast('کتابخانه اتصال آنلاین در دسترس نیست. می‌توانید حالت تست با ربات‌ها را اجرا کنید.', 'error');
+      return;
+    }
+    cleanupNetwork();
+    netMode = 'host';
+    roomCode = resumeBackup ? resumeBackup.roomCode : generateRoomCode();
+    hostEpoch = resumeBackup ? ((resumeBackup.hostEpoch || 1) + 1) : 1;
+    const peerId = getHostPeerId(roomCode, hostEpoch);
+
+    showToast(resumeBackup ? 'در حال بازیابی میزبانی میز...' : 'در حال ساخت میز آنلاین رایگان...', 'info');
+    requestWakeLock();
+
+    peer = new Peer(peerId, { debug: 0 });
+    peer.on('open', () => {
+      if (resumeBackup && resumeBackup.state) {
+        gameState = resumeBackup.state;
+        gameState.hostId = userProfile.id;
+        gameState.hostEpoch = hostEpoch;
+        gameState.phase = 'WAITING';
+        gameState.turnSeat = -1;
+        gameState.statusText = 'میز بازیابی شد! لینک دعوت را بفرستید یا شروع کنید.';
+        const me = gameState.players.find(p => p.id === userProfile.id);
+        if (me) { me.peerId = 'HOST'; me.disconnected = false; }
+      } else {
+        gameState = createInitialGameState(appConfig);
+        gameState.hostId = userProfile.id;
+        gameState.hostEpoch = hostEpoch;
+        gameState.players.push({
+          id: userProfile.id,
+          name: userProfile.name,
+          avatar: userProfile.avatar,
+          chips: appConfig.startingChips,
+          seatIndex: 0,
+          isBot: false,
+          bet: 0, totalBet: 0, folded: false, allIn: false, hasActed: false,
+          holeCards: [], lastAction: 'میزبان', peerId: 'HOST'
+        });
+        gameState.statusText = 'میز ردیفه کاکو! لینک دعوت رو بفرست تا رفقا بیان.';
+      }
+      saveHostBackup();
+      enterTableView();
+      showToast('میز آماده است! لینک دعوت را برای دوستان بفرستید.', 'success');
+    });
+
+    attachHostPeerListeners(peer);
+  }
+
+  function promoteSelfToHost() {
+    if (!gameState || !roomCode) return;
+    const oldHostId = gameState.hostId;
+    const nextEpoch = (gameState.hostEpoch || 1) + 1;
+
+    if (hostConn) { try { hostConn.close(); } catch(e){} hostConn = null; }
+    if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+
+    netMode = 'host';
+    hostEpoch = nextEpoch;
+    gameState.hostId = userProfile.id;
+    gameState.hostEpoch = nextEpoch;
+    gameState.deck = createShuffledDeck();
+
+    for (const p of gameState.players) {
+      if (p.id === oldHostId) {
+        p.disconnected = true;
+        p.folded = true;
+        p.lastAction = 'میزبان قبلی (آفلاین)';
+      } else if (p.id === userProfile.id) {
+        p.peerId = 'HOST';
+        p.disconnected = false;
+      }
+    }
+
+    if (gameState.phase !== 'WAITING') {
+      gameState.phase = 'WAITING';
+      setTurnTo(-1);
+      gameState.statusText = `👑 میزبانی خودکار به ${userProfile.name} منتقل شد! آماده شروع دست بعد...`;
+    }
+
+    const peerId = getHostPeerId(roomCode, nextEpoch);
+    peer = new Peer(peerId, { debug: 0 });
+    peer.on('open', () => {
+      const rb = document.getElementById('reconnect-banner');
+      if (rb) { rb.classList.add('hidden'); rb.classList.remove('flex'); }
+      const modeBadge = document.getElementById('mode-badge');
+      if (modeBadge) modeBadge.textContent = 'میزبان آنلاین (جدید)';
+      requestWakeLock();
+      saveHostBackup();
+      showToast('👑 میزبان قبلی قطع شد — شما میزبان جدید شدید و بازی ادامه دارد!', 'success');
+      syncAndRender();
+      setTimeout(() => {
+        if (gameState && gameState.phase === 'WAITING' && getEligibleForHand().length >= 2) {
+          startNewHand();
+        }
+      }, 4500);
+    });
+    attachHostPeerListeners(peer);
+  }
+
+  function handleHostDisconnectFailover() {
+    if (netMode !== 'client' || !roomCode || !gameState) {
+      scheduleClientReconnect();
+      return;
+    }
+    const rb = document.getElementById('reconnect-banner');
+    if (rb) { rb.classList.remove('hidden'); rb.classList.add('flex'); }
+
+    const candidates = gameState.players
+      .filter(p => !p.isBot && !p.disconnected && p.id !== gameState.hostId)
+      .sort((a, b) => a.seatIndex - b.seatIndex);
+
+    if (candidates.length === 0) {
+      scheduleClientReconnect();
+      return;
+    }
+
+    const elected = candidates[0];
+    const nextEpoch = (gameState.hostEpoch || 1) + 1;
+
+    if (migrationTimer) clearTimeout(migrationTimer);
+    if (elected.id === userProfile.id) {
+      showToast('اتصال میزبان قطع شد — در حال انتقال خودکار میزبانی به شما...', 'warn');
+      migrationTimer = setTimeout(() => {
+        if (netMode === 'client') promoteSelfToHost();
+      }, 2200);
+    } else {
+      showToast(`میزبان قطع شد — در حال اتصال به میزبان جدید (${elected.name})...`, 'warn');
+      migrationTimer = setTimeout(() => {
+        if (netMode === 'client') joinOnlineRoom(roomCode, nextEpoch);
+      }, 4000);
+    }
+  }
+
+
 
   function extractRoomCode(rawInput) {
     const raw = (rawInput || '').trim();
@@ -2378,6 +2524,8 @@
     try {
       const u = new URL(window.location.href);
       u.searchParams.set('room', roomCode);
+      if (hostEpoch > 1) u.searchParams.set('e', String(hostEpoch));
+      else u.searchParams.delete('e');
       return u.toString();
     } catch (e) {
       return `${window.location.origin || ''}${window.location.pathname || ''}?room=${roomCode}`;
@@ -2400,7 +2548,7 @@
     }
   }
 
-  function joinOnlineRoom(codeInput) {
+  function joinOnlineRoom(codeInput, targetEpoch = 1) {
     const clean = extractRoomCode(codeInput);
     if (clean.length < 4) {
       showToast('لطفاً لینک دعوت یا کد میز معتبر وارد کنید.', 'warn');
@@ -2410,16 +2558,20 @@
       showToast('کتابخانه اتصال آنلاین در دسترس نیست.', 'error');
       return;
     }
+    const prevState = gameState;
     cleanupNetwork();
+    gameState = prevState;
     netMode = 'client';
     roomCode = clean;
-    showToast(`در حال اتصال به میز ${clean}...`, 'info');
+    hostEpoch = targetEpoch;
+    showToast(targetEpoch > 1 ? 'در حال اتصال به میزبان جدید...' : `در حال اتصال به میز ${clean}...`, 'info');
 
     peer = new Peer(undefined, { debug: 0 });
     peer.on('open', () => {
-      hostConn = peer.connect('pokerclub-' + clean.toLowerCase(), { reliable: true });
+      hostConn = peer.connect(getHostPeerId(clean, targetEpoch), { reliable: true });
       hostConn.on('open', () => {
         if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (migrationTimer) { clearTimeout(migrationTimer); migrationTimer = null; }
         const rb = document.getElementById('reconnect-banner');
         if (rb) { rb.classList.add('hidden'); rb.classList.remove('flex'); }
         hostConn.send({ type: 'join', profile: userProfile });
@@ -2461,15 +2613,27 @@
       });
       hostConn.on('close', () => {
         if (netMode !== 'client' || !roomCode) return;
-        const rb = document.getElementById('reconnect-banner');
-        if (rb) { rb.classList.remove('hidden'); rb.classList.add('flex'); }
-        showToast('اتصال اینترنت قطع شد! در حال تلاش برای بازگشت به میز...', 'warn');
-        scheduleClientReconnect();
+        handleHostDisconnectFailover();
       });
     });
 
     peer.on('error', () => {
-      showToast('میز با این کد پیدا نشد یا آفلاین است.', 'error');
+      try {
+        const raw = localStorage.getItem('rezpoker_host_backup_v1');
+        if (raw) {
+          const bk = JSON.parse(raw);
+          if (bk && bk.roomCode === clean && (Date.now() - bk.savedAt) < 1800000) {
+            showToast('شما میزبان همین میز بودید — در حال بازیابی میز...', 'info');
+            startHostOnline(bk);
+            return;
+          }
+        }
+      } catch (e) {}
+      if (targetEpoch < 3) {
+        joinOnlineRoom(clean, targetEpoch + 1);
+        return;
+      }
+      showToast('میز با این لینک پیدا نشد یا میزبان هنوز آنلاین نیست.', 'error');
       cleanupNetwork();
     });
   }
@@ -3294,6 +3458,15 @@
       }
     } catch (e) {}
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      if (netMode === 'host' && peer && peer.disconnected && !peer.destroyed) {
+        try { peer.reconnect(); } catch (e) {}
+      }
+      if (netMode === 'host') requestWakeLock();
+    }
+  });
 
   window.addEventListener('load', init);
 })();
