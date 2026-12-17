@@ -489,6 +489,7 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-stats-open" type="button" class="hidden w-8 h-8 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="آمار میز">📊</button>
         <button id="btn-sound" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="صدا">🔊</button>
         <button id="btn-install-help" type="button" class="px-2 h-8 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-[11px] font-bold transition cursor-pointer flex items-center gap-1 shrink-0" title="نصب روی گوشی">
           <span>📱</span><span class="hidden sm:inline">نصب روی گوشی</span>
@@ -665,6 +666,33 @@
                 فعال ✓
               </button>
             </div>
+
+            <!-- Max Rebuys per Player (default: 1) -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs text-gray-300 font-bold">♻️ شارژ مجدد</div>
+                <div class="text-[10px] text-gray-400">سقف Rebuy</div>
+              </div>
+              <select id="cfg-max-rebuys" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-amber-400/40 text-xs font-bold text-amber-300 focus:border-amber-400 focus:outline-none">
+                <option value="0">بدون (0)</option>
+                <option value="1" selected>۱ بار</option>
+                <option value="2">۲ بار</option>
+                <option value="3">۳ بار</option>
+                <option value="5">۵ بار</option>
+                <option value="-1">نامحدود</option>
+              </select>
+            </div>
+
+            <!-- Win Odds Toggle -->
+            <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs text-gray-300 font-bold">🎯 نمایش شانس برد</div>
+                <div class="text-[10px] text-gray-400">درصد برد لحظه‌ای</div>
+              </div>
+              <button id="cfg-odds-toggle" type="button" class="px-3 py-1.5 rounded-lg border border-emerald-400 bg-emerald-500/25 text-emerald-200 text-xs font-extrabold transition cursor-pointer">
+                فعال ✓
+              </button>
+            </div>
           </div>
         </div>
 
@@ -758,6 +786,13 @@
             <div class="text-right">
               <div class="text-[10px] sm:text-[11px] text-gray-400">دستِ خودت کاکو</div>
               <div id="my-hand-strength" class="text-xs sm:text-sm font-extrabold text-amber-300">الان ورق می‌دم...</div>
+              <div id="win-odds-wrap" class="hidden items-center gap-1.5 mt-0.5">
+                <span class="text-[10px] text-gray-400">شانس برد:</span>
+                <span id="win-odds-pct" class="text-[11px] font-mono font-black text-emerald-300" dir="ltr">--%</span>
+                <div class="w-12 h-1.5 rounded-full bg-white/15 overflow-hidden">
+                  <div id="win-odds-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width:0%;"></div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -856,6 +891,46 @@
         <label for="avatar-file-input" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-amber-200 cursor-pointer">📷 تغییر عکس از گالری</label>
         <input id="modal-name-input" type="text" maxlength="16" class="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-sm text-white font-bold text-center" />
         <button id="save-profile-modal" type="button" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-sm cursor-pointer">ذخیره تغییرات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIVE STATS & CHAMPION OVERLAY ==================== -->
+  <div id="stats-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 cursor-pointer">
+    <div id="stats-card" class="bg-zinc-950/95 border border-amber-400/40 rounded-3xl max-w-lg w-full max-h-[86dvh] flex flex-col overflow-hidden shadow-[0_20px_70px_rgba(0,0,0,0.9)] cursor-default">
+      <!-- Header -->
+      <div class="px-4 py-3 bg-gradient-to-l from-emerald-950/90 to-zinc-900 border-b border-amber-400/25 flex items-center justify-between shrink-0">
+        <div>
+          <h3 id="stats-modal-title" class="text-sm sm:text-base font-black text-amber-300 flex items-center gap-1.5">
+            <span>📊</span> آمار لحظه‌ای میز
+          </h3>
+          <div id="stats-modal-subtitle" class="text-[10px] sm:text-[11px] text-emerald-200/80">تپ روی پس‌زمینه برای بستن سریع</div>
+        </div>
+        <button id="close-stats-modal" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-gray-200 text-sm font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-3.5 sm:p-4 overflow-y-auto custom-scroll space-y-3">
+        <!-- Champion Hero (shown only when 1 survivor wins the whole table) -->
+        <div id="stats-champion-hero" class="hidden flex-col items-center text-center p-4 rounded-2xl bg-gradient-to-b from-amber-500/25 via-amber-900/20 to-black/40 border border-amber-400/60">
+          <div class="text-2xl mb-1">👑🏆👑</div>
+          <img id="champion-avatar" src="" alt="قهرمان" class="w-16 h-16 rounded-full object-cover border-2 border-yellow-300 shadow-[0_0_25px_rgba(250,204,21,0.8)] mb-2" />
+          <div class="text-xs text-amber-200 font-bold">قهرمان نهایی میز RezPoker</div>
+          <div id="champion-name" class="text-lg sm:text-xl font-black text-white mt-0.5">---</div>
+          <div id="champion-chips" class="text-xs font-mono font-bold text-amber-300 mt-0.5" dir="ltr">0</div>
+        </div>
+
+        <!-- Fun Graphic Awards Strip -->
+        <div id="stats-awards-grid" class="grid grid-cols-2 gap-2"></div>
+
+        <!-- Player Rankings List -->
+        <div id="stats-players-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Footer -->
+      <div id="stats-footer" class="px-4 py-2.5 bg-black/50 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
+        <span id="stats-hands-count" class="text-[11px] text-gray-400 font-bold">دست‌ها: ۰</span>
+        <button id="btn-stats-close-bottom" type="button" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs cursor-pointer transition">بستن</button>
       </div>
     </div>
   </div>
@@ -962,23 +1037,37 @@
         });
       }
     }
-    // Wooden table double tap for Check
+    // Loud, crisp wooden table double-knock for Check
     playCheck() {
       const ctx = this.ensure();
       if (!ctx) return;
-      [0, 0.12].forEach(offset => {
+      [0, 0.13].forEach(offset => {
         const now = ctx.currentTime + offset;
+        // Deep wooden thump
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(190, now);
-        osc.frequency.exponentialRampToValueAtTime(75, now + 0.05);
-        gain.gain.setValueAtTime(0.28, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(72, now + 0.065);
+        gain.gain.setValueAtTime(0.75, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(now);
-        osc.stop(now + 0.07);
+        osc.stop(now + 0.09);
+
+        // Crisp knuckle knock transient
+        const click = ctx.createOscillator();
+        const cGain = ctx.createGain();
+        click.type = 'sine';
+        click.frequency.setValueAtTime(920, now);
+        click.frequency.exponentialRampToValueAtTime(310, now + 0.025);
+        cGain.gain.setValueAtTime(0.38, now);
+        cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        click.connect(cGain);
+        cGain.connect(ctx.destination);
+        click.start(now);
+        click.stop(now + 0.035);
       });
     }
     // Soft swoosh for Fold
@@ -1080,21 +1169,61 @@
       osc.start(now);
       osc.stop(now + 0.13);
     }
-    // Subtle urgent countdown tick
-    playTick() {
+    // Distinct bright double-chime when it becomes YOUR turn
+    playYourTurn() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const notes = [783.99, 1046.5]; // G5 -> C6 crisp bell alert
+      notes.forEach((freq, i) => {
+        const now = ctx.currentTime + i * 0.095;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.28, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      });
+    }
+    // 3-stage escalating countdown tick: level 1 (15-11s soft), 2 (10-6s medium), 3 (5-1s max)
+    playTick(level = 1) {
       const ctx = this.ensure();
       if (!ctx) return;
       const now = ctx.currentTime;
+      const cfg = level === 3
+        ? { freq: 1080, vol: 0.42, dur: 0.085, type: 'triangle' }
+        : (level === 2
+          ? { freq: 840, vol: 0.20, dur: 0.065, type: 'sine' }
+          : { freq: 660, vol: 0.075, dur: 0.05, type: 'sine' });
+
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, now);
-      g.gain.setValueAtTime(0.07, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.type = cfg.type;
+      osc.frequency.setValueAtTime(cfg.freq, now);
+      g.gain.setValueAtTime(cfg.vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + cfg.dur);
       osc.connect(g);
       g.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.05);
+      osc.stop(now + cfg.dur + 0.01);
+
+      if (level === 3) {
+        // Extra crisp upper beep at max volume for final 5 seconds
+        const hi = ctx.createOscillator();
+        const hg = ctx.createGain();
+        hi.type = 'sine';
+        hi.frequency.setValueAtTime(1620, now);
+        hg.gain.setValueAtTime(0.22, now);
+        hg.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        hi.connect(hg);
+        hg.connect(ctx.destination);
+        hi.start(now);
+        hi.stop(now + 0.065);
+      }
     }
     // Blinds doubled alert chime
     playBlindUp() {
@@ -1329,6 +1458,74 @@
     return best;
   }
 
+  // Fast Monte Carlo Win Probability Estimator (cached per hand/board/opponents)
+  let equityCacheKey = '';
+  let equityCacheVal = null;
+
+  function estimateWinProbability(holeCards, communityCards, opponentCount) {
+    if (!holeCards || holeCards.length < 2) return null;
+    const opps = Math.max(1, Math.min(7, opponentCount));
+    const key = holeCards.map(c => c.id).join(',') + '|' + communityCards.map(c => c.id).join(',') + '|' + opps;
+    if (key === equityCacheKey && equityCacheVal !== null) return equityCacheVal;
+
+    const used = new Set([...holeCards, ...communityCards].map(c => c.id));
+    const remDeck = [];
+    for (const s of SUITS) {
+      for (const r of RANKS) {
+        const id = `${r}_${s}`;
+        if (!used.has(id)) remDeck.push({ rank: r, suit: s, id });
+      }
+    }
+
+    const trials = 140;
+    let wins = 0;
+    let ties = 0;
+    const needBoard = 5 - communityCards.length;
+
+    for (let t = 0; t < trials; t++) {
+      // Partial Fisher-Yates for only the cards we need
+      const needed = needBoard + opps * 2;
+      for (let i = 0; i < needed; i++) {
+        const j = i + Math.floor(Math.random() * (remDeck.length - i));
+        const tmp = remDeck[i];
+        remDeck[i] = remDeck[j];
+        remDeck[j] = tmp;
+      }
+
+      const simBoard = communityCards.slice();
+      for (let b = 0; b < needBoard; b++) simBoard.push(remDeck[b]);
+
+      const myScore = evaluateBestHand([...holeCards, ...simBoard]).score;
+      let beaten = false;
+      let tied = false;
+
+      let ptr = needBoard;
+      for (let o = 0; o < opps; o++) {
+        const oScore = evaluateBestHand([remDeck[ptr], remDeck[ptr + 1], ...simBoard]).score;
+        ptr += 2;
+        if (oScore > myScore) { beaten = true; break; }
+        if (oScore === myScore) tied = true;
+      }
+
+      if (!beaten) {
+        if (tied) ties++;
+        else wins++;
+      }
+    }
+
+    const pct = Math.round(((wins + ties * 0.5) / trials) * 100);
+    equityCacheKey = key;
+    equityCacheVal = pct;
+    return pct;
+  }
+
+  function ensurePlayerStats(p) {
+    if (!p.stats) {
+      p.stats = { wins: 0, folds: 0, allIns: 0, huWins: 0, huLosses: 0, biggestPot: 0, handsPlayed: 0, bestHandName: '' };
+    }
+    return p.stats;
+  }
+
   /* =========================================================
      5. GAME ENGINE STATE (HOST-AUTHORITATIVE)
      ========================================================= */
@@ -1338,7 +1535,9 @@
     doubleMode: 'hands', // 'hands' | 'minutes' | 'off'
     doubleInterval: 5,
     maxSeats: 8,
-    allowReactions: true
+    allowReactions: true,
+    maxRebuys: 1,
+    showWinOdds: true
   };
 
   const SHIRAZI_REACTIONS = [
@@ -1371,7 +1570,8 @@
   const clientConns = new Map(); // peerId -> DataConnection
 
   // Authoritative table state (kept on host / offline; public snapshot sent to clients)
-  const TURN_DURATION_MS = 20000; // 20 seconds per turn (standard online poker)
+  const TURN_DURATION_MS = 30000; // 30 seconds per turn
+  let lastNotifiedTurnKey = '';
   let gameState = null;
   let botTimer = null;
   let blindTimerInterval = null;
@@ -1693,11 +1893,12 @@
 
     if (secEl) secEl.textContent = sec + 's';
 
-    // Tick sound on last 5 seconds if it's local player's turn
+    // Escalating countdown ticks for local player: 15-11s soft, 10-6s louder, 5-1s max
     const me = gameState.players.find(p => p.id === userProfile.id);
-    if (me && me.seatIndex === gameState.turnSeat && sec > 0 && sec <= 5 && sec !== lastTickSecond) {
+    if (me && me.seatIndex === gameState.turnSeat && sec > 0 && sec <= 15 && sec !== lastTickSecond) {
       lastTickSecond = sec;
-      sfx.playTick();
+      const tickLevel = sec <= 5 ? 3 : (sec <= 10 ? 2 : 1);
+      sfx.playTick(tickLevel);
     }
   }
 
@@ -1801,10 +2002,12 @@
       bbSeat = findNextSeat(sbSeat, p => !p.folded);
     }
 
-    // Deal 2 hole cards to each active player
+    // Deal 2 hole cards to each active player & increment handsPlayed stat
     for (const p of gameState.players) {
+      ensurePlayerStats(p);
       if (!p.folded) {
         p.holeCards = [gameState.deck.pop(), gameState.deck.pop()];
+        p.stats.handsPlayed++;
       }
     }
 
@@ -1854,6 +2057,7 @@
     if (action === 'fold') {
       p.folded = true;
       p.hasActed = true;
+      ensurePlayerStats(p).folds++;
       p.lastAction = isAutoTimeout ? 'فولد خودکار' : 'فولد';
       sfx.playFold();
       broadcastEvent('sound', { name: 'fold' });
@@ -1874,6 +2078,7 @@
         broadcastEvent('fx_chip', { seatIndex: p.seatIndex, amount: paid });
         if (p.chips === 0) {
           p.allIn = true;
+          ensurePlayerStats(p).allIns++;
           p.lastAction = `🔥 آل-این (${p.bet})`;
           sfx.playAllIn();
           triggerAllInEffect(p.name);
@@ -1915,6 +2120,7 @@
       broadcastEvent('fx_chip', { seatIndex: p.seatIndex, amount: paid });
       if (p.chips === 0) {
         p.allIn = true;
+        ensurePlayerStats(p).allIns++;
         p.lastAction = `🔥 آل-این (${p.bet})`;
         sfx.playAllIn();
         triggerAllInEffect(p.name);
@@ -1931,6 +2137,9 @@
     if (remaining.length === 1) {
       const winner = remaining[0];
       winner.chips += gameState.pot;
+      const ws = ensurePlayerStats(winner);
+      ws.wins++;
+      if (gameState.pot > ws.biggestPot) ws.biggestPot = gameState.pot;
       gameState.winnerIds = [winner.id];
       gameState.statusText = `🏆 دس خوش! ${winner.name} پات ${gameState.pot.toLocaleString()} رو جمع کرد!`;
       gameState.phase = 'SHOWDOWN';
@@ -2068,6 +2277,24 @@
     gameState.winnerIds = winnerIds;
     gameState.winningCardIds = bestCardIds;
 
+    // Record showdown / heads-up stats
+    const isHeadsUpShowdown = contenders.length === 2;
+    for (const p of contenders) {
+      const st = ensurePlayerStats(p);
+      const ev = evalMap.get(p.id);
+      const won = wonAmounts.get(p.id) || 0;
+      if (won > 0) {
+        st.wins++;
+        if (won > st.biggestPot) st.biggestPot = won;
+        if (isHeadsUpShowdown) st.huWins++;
+      } else {
+        if (isHeadsUpShowdown) st.huLosses++;
+      }
+      if (ev && (!st.bestHandName || ev.category >= HAND_NAMES_FA.indexOf(st.bestHandName))) {
+        st.bestHandName = ev.nameFa;
+      }
+    }
+
     const winnerNames = winnerIds
       .map(id => {
         const p = gameState.players.find(pl => pl.id === id);
@@ -2089,8 +2316,24 @@
     scheduleAutoNextHand();
   }
 
+  function checkTournamentOver() {
+    if (!gameState || gameState.players.length < 2) return false;
+    const withChips = gameState.players.filter(p => p.chips > 0);
+    const maxR = gameState.config.maxRebuys ?? 1;
+    const canAnyoneRebuy = gameState.players.some(p => !p.isBot && p.chips <= 0 && (maxR === -1 || (p.rebuysUsed || 0) < maxR));
+    if (withChips.length === 1 && !canAnyoneRebuy) {
+      setTimeout(() => {
+        openStatsModal(true);
+        broadcastEvent('fx_champion', {});
+      }, 1800);
+      return true;
+    }
+    return false;
+  }
+
   function scheduleAutoNextHand() {
     if (nextHandTimeout) clearTimeout(nextHandTimeout);
+    if (checkTournamentOver()) return;
     const eligible = getEligibleForHand();
     if (eligible.length >= 2) {
       nextHandTimeout = setTimeout(() => {
@@ -2205,6 +2448,8 @@
         totalBet: p.totalBet,
         folded: p.folded,
         allIn: p.allIn,
+        rebuysUsed: p.rebuysUsed || 0,
+        stats: ensurePlayerStats(p),
         disconnected: !!p.disconnected,
         hasActed: p.hasActed,
         lastAction: p.lastAction,
@@ -2341,9 +2586,12 @@
           }
         } else if (msg.type === 'rebuy') {
           const pl = gameState.players.find(p => p.id === msg.playerId);
-          if (pl && pl.chips <= 0) {
+          const maxR = gameState.config.maxRebuys ?? 1;
+          const used = pl ? (pl.rebuysUsed || 0) : 0;
+          if (pl && pl.chips <= 0 && (maxR === -1 || used < maxR)) {
+            pl.rebuysUsed = used + 1;
             pl.chips = gameState.config.startingChips;
-            pl.lastAction = 'شارژ مجدد';
+            pl.lastAction = `شارژ مجدد (${pl.rebuysUsed})`;
             showToast(`${pl.name} چیپ خود را شارژ کرد.`, 'info');
             syncAndRender();
           }
@@ -2606,6 +2854,8 @@
           triggerAllInEffect(msg.payload.name);
         } else if (msg.type === 'fx_reaction') {
           showReactionBubble(msg.payload.playerId, msg.payload.text, msg.payload.emoji);
+        } else if (msg.type === 'fx_champion') {
+          openStatsModal(true);
         } else if (msg.type === 'error') {
           showToast(msg.message, 'error');
           leaveTable();
@@ -2959,7 +3209,7 @@
       const timerBarHtml = isTurn ? `
         <div class="w-full px-2 mt-0.5 flex items-center gap-1">
           <div class="turn-timer-track flex-1"><div id="active-turn-bar" class="turn-timer-fill bg-emerald-400" style="width:100%;"></div></div>
-          <span id="active-turn-sec" class="text-[9px] font-mono font-bold text-amber-200" dir="ltr">20s</span>
+          <span id="active-turn-sec" class="text-[9px] font-mono font-bold text-amber-200" dir="ltr">30s</span>
         </div>
       ` : '';
 
@@ -3006,7 +3256,37 @@
         renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), 'dock_');
       const ev = evaluateBestHand([...myCards, ...gameState.communityCards]);
       handStrengthEl.textContent = ev.nameFa;
+
+      const oddsWrap = document.getElementById('win-odds-wrap');
+      const oddsPct = document.getElementById('win-odds-pct');
+      const oddsBar = document.getElementById('win-odds-bar');
+      if (oddsWrap && gameState.config.showWinOdds && gameState.phase !== 'WAITING') {
+        const activeOpps = gameState.players.filter(p => p.id !== me.id && !p.folded).length;
+        if (activeOpps > 0) {
+          const pct = estimateWinProbability(myCards, gameState.communityCards, activeOpps);
+          oddsWrap.classList.remove('hidden');
+          oddsWrap.classList.add('flex');
+          oddsPct.textContent = pct + '%';
+          oddsBar.style.width = pct + '%';
+          if (pct >= 60) {
+            oddsPct.className = 'text-[11px] font-mono font-black text-emerald-300';
+            oddsBar.className = 'h-full bg-emerald-400 rounded-full transition-all duration-300';
+          } else if (pct >= 35) {
+            oddsPct.className = 'text-[11px] font-mono font-black text-amber-300';
+            oddsBar.className = 'h-full bg-amber-400 rounded-full transition-all duration-300';
+          } else {
+            oddsPct.className = 'text-[11px] font-mono font-black text-red-400';
+            oddsBar.className = 'h-full bg-red-500 rounded-full transition-all duration-300';
+          }
+        } else {
+          oddsWrap.classList.add('hidden');
+        }
+      } else if (oddsWrap) {
+        oddsWrap.classList.add('hidden');
+      }
     } else if (me && me.folded) {
+      const oddsWrap = document.getElementById('win-odds-wrap');
+      if (oddsWrap) oddsWrap.classList.add('hidden');
       dockCards.innerHTML = `<div class="text-xs text-red-300 font-bold px-2">کشیدی کنار کاکو</div>`;
       handStrengthEl.textContent = 'بشین تا دست تموم شه...';
     } else {
@@ -3024,13 +3304,26 @@
 
       const canHostDeal = netMode !== 'client' && gameState.phase === 'SHOWDOWN';
       btnDealNext.classList.toggle('hidden', !canHostDeal);
-      btnRebuy.classList.toggle('hidden', !(me && me.chips <= 0));
+      const maxR = gameState.config.maxRebuys ?? 1;
+      const usedR = me ? (me.rebuysUsed || 0) : 0;
+      const canRebuy = !!(me && me.chips <= 0 && (maxR === -1 || usedR < maxR));
+      btnRebuy.classList.toggle('hidden', !canRebuy);
+      if (canRebuy) {
+        btnRebuy.textContent = maxR === -1
+          ? '💰 شارژ مجدد (نامحدود)'
+          : `💰 شارژ مجدد (${maxR - usedR} باقی‌مانده)`;
+      }
     } else {
       postHandControls.classList.add('hidden');
       postHandControls.classList.remove('flex');
       betControls.classList.remove('hidden');
 
       if (isMyTurn) {
+        const turnKey = `${gameState.handNumber}_${gameState.phase}_${gameState.turnSeat}_${gameState.turnDeadline}`;
+        if (turnKey !== lastNotifiedTurnKey) {
+          lastNotifiedTurnKey = turnKey;
+          sfx.playYourTurn();
+        }
         betControls.classList.remove('opacity-40', 'pointer-events-none');
         const toCall = Math.max(0, gameState.currentBet - me.bet);
         const btnCheckCall = document.getElementById('btn-check-call');
@@ -3075,6 +3368,7 @@
     document.getElementById('table-subbar').classList.remove('hidden');
     document.getElementById('table-subbar').classList.add('flex');
     document.getElementById('btn-leave-table').classList.remove('hidden');
+    document.getElementById('btn-stats-open').classList.remove('hidden');
 
     const modeBadge = document.getElementById('mode-badge');
     modeBadge.classList.remove('hidden');
@@ -3103,8 +3397,98 @@
     document.getElementById('table-subbar').classList.add('hidden');
     document.getElementById('table-subbar').classList.remove('flex');
     document.getElementById('btn-leave-table').classList.add('hidden');
+    document.getElementById('btn-stats-open').classList.add('hidden');
+    document.getElementById('stats-modal').classList.add('hidden');
     document.getElementById('mode-badge').classList.add('hidden');
     document.getElementById('room-code-bar').classList.add('hidden');
+  }
+
+  function openStatsModal(isChampionFinale = false) {
+    if (!gameState) return;
+    const modal = document.getElementById('stats-modal');
+    const titleEl = document.getElementById('stats-modal-title');
+    const subEl = document.getElementById('stats-modal-subtitle');
+    const heroEl = document.getElementById('stats-champion-hero');
+    const awardsEl = document.getElementById('stats-awards-grid');
+    const listEl = document.getElementById('stats-players-list');
+    const handsEl = document.getElementById('stats-hands-count');
+
+    const sorted = [...gameState.players].sort((a, b) => b.chips - a.chips || (ensurePlayerStats(b).wins - ensurePlayerStats(a).wins));
+    const maxChips = Math.max(1, ...sorted.map(p => p.chips));
+
+    titleEl.innerHTML = isChampionFinale ? '<span>🏆</span> پایان تورنمنت و آمار نهایی' : '<span>📊</span> آمار لحظه‌ای میز';
+    subEl.textContent = isChampionFinale ? 'دس خوش به قهرمان میز!' : 'تپ روی پس‌زمینه برای بستن سریع';
+    handsEl.textContent = `کل دست‌ها: ${gameState.handNumber}`;
+
+    if (isChampionFinale && sorted.length > 0) {
+      const champ = sorted[0];
+      heroEl.classList.remove('hidden');
+      heroEl.classList.add('flex');
+      document.getElementById('champion-avatar').src = champ.avatar;
+      document.getElementById('champion-name').textContent = champ.name;
+      document.getElementById('champion-chips').textContent = `${champ.chips.toLocaleString()} چیپ · ${ensurePlayerStats(champ).wins} برد`;
+    } else {
+      heroEl.classList.add('hidden');
+      heroEl.classList.remove('flex');
+    }
+
+    // Fun Awards for trash talk
+    const leader = sorted[0];
+    const allInKing = [...sorted].sort((a, b) => ensurePlayerStats(b).allIns - ensurePlayerStats(a).allIns)[0];
+    const foldKing = [...sorted].sort((a, b) => ensurePlayerStats(b).folds - ensurePlayerStats(a).folds)[0];
+    const huShark = [...sorted].sort((a, b) => ensurePlayerStats(b).huWins - ensurePlayerStats(a).huWins)[0];
+
+    const awards = [
+      { icon: '👑', title: 'سلطان چیپ', name: leader ? leader.name : '-', val: leader ? leader.chips.toLocaleString() : '0', cls: 'border-amber-400/40 bg-amber-500/10 text-amber-200' },
+      { icon: '🔥', title: 'شاهِ آل-این', name: allInKing && ensurePlayerStats(allInKing).allIns > 0 ? allInKing.name : 'هنوز هیچکی', val: allInKing ? `${ensurePlayerStats(allInKing).allIns} بار` : '0', cls: 'border-red-400/40 bg-red-500/10 text-red-200' },
+      { icon: '🏃', title: 'استاد فولد', name: foldKing && ensurePlayerStats(foldKing).folds > 0 ? foldKing.name : 'همه شجاعن!', val: foldKing ? `${ensurePlayerStats(foldKing).folds} فولد` : '0', cls: 'border-sky-400/40 bg-sky-500/10 text-sky-200' },
+      { icon: '🦈', title: 'کوسه هدزآپ', name: huShark && ensurePlayerStats(huShark).huWins > 0 ? huShark.name : 'هنوز هیچکی', val: huShark ? `${ensurePlayerStats(huShark).huWins} برد` : '0', cls: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200' }
+    ];
+
+    awardsEl.innerHTML = awards.map(a => `
+      <div class="p-2.5 rounded-2xl border ${a.cls} flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] opacity-80 font-bold">${a.icon} ${a.title}</div>
+          <div class="text-xs font-black text-white truncate">${a.name}</div>
+        </div>
+        <span class="text-[11px] font-mono font-extrabold shrink-0" dir="ltr">${a.val}</span>
+      </div>
+    `).join('');
+
+    listEl.innerHTML = sorted.map((p, idx) => {
+      const st = ensurePlayerStats(p);
+      const barPct = Math.round((p.chips / maxChips) * 100);
+      const rankBadge = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+      return `
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-black w-5 text-center">${rankBadge}</span>
+              <img src="${p.avatar}" alt="${p.name}" class="w-8 h-8 rounded-full object-cover border border-amber-400/50 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
+                <div class="text-[10px] text-gray-400 truncate">${st.bestHandName ? `بهترین دست: ${st.bestHandName}` : 'در حال بازی'}</div>
+              </div>
+            </div>
+            <div class="text-left shrink-0">
+              <div class="text-xs font-mono font-black text-amber-300" dir="ltr">${p.chips.toLocaleString()}</div>
+              <div class="text-[9px] text-gray-400">چیپ</div>
+            </div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mb-2">
+            <div class="h-full bg-gradient-to-l from-amber-400 to-emerald-400 rounded-full" style="width:${barPct}%;"></div>
+          </div>
+          <div class="grid grid-cols-4 gap-1 text-center text-[10px] font-bold">
+            <div class="bg-black/35 rounded-lg py-1 text-emerald-300">🏆 ${st.wins} برد</div>
+            <div class="bg-black/35 rounded-lg py-1 text-sky-300">🏳 ${st.folds} فولد</div>
+            <div class="bg-black/35 rounded-lg py-1 text-red-300">🔥 ${st.allIns} آل‌این</div>
+            <div class="bg-black/35 rounded-lg py-1 text-amber-200" dir="ltr">⚔️ ${st.huWins}-${st.huLosses}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    modal.classList.remove('hidden');
   }
 
   function updateProfileUI() {
@@ -3217,6 +3601,9 @@
     document.getElementById('cfg-min-bet').addEventListener('change', (e) => {
       appConfig.initialBigBlind = Number(e.target.value);
     });
+    document.getElementById('cfg-max-rebuys').addEventListener('change', (e) => {
+      appConfig.maxRebuys = Number(e.target.value);
+    });
 
     // Double mode buttons
     const doubleSlider = document.getElementById('cfg-double-value');
@@ -3254,6 +3641,29 @@
 
     doubleSlider.addEventListener('input', refreshDoubleUI);
     refreshDoubleUI();
+
+    // Host Win Odds toggle
+    const oddsToggleBtn = document.getElementById('cfg-odds-toggle');
+    oddsToggleBtn.addEventListener('click', () => {
+      appConfig.showWinOdds = !appConfig.showWinOdds;
+      if (appConfig.showWinOdds) {
+        oddsToggleBtn.textContent = 'فعال ✓';
+        oddsToggleBtn.className = 'px-3 py-1.5 rounded-lg border border-emerald-400 bg-emerald-500/25 text-emerald-200 text-xs font-extrabold transition cursor-pointer';
+      } else {
+        oddsToggleBtn.textContent = 'غیرفعال ✕';
+        oddsToggleBtn.className = 'px-3 py-1.5 rounded-lg border border-red-400/50 bg-red-500/15 text-red-200 text-xs font-extrabold transition cursor-pointer';
+      }
+    });
+
+    // Stats Overlay Open & Quick Tap-Outside Close
+    const statsModal = document.getElementById('stats-modal');
+    const closeStats = () => statsModal.classList.add('hidden');
+    document.getElementById('btn-stats-open').addEventListener('click', () => openStatsModal(false));
+    document.getElementById('close-stats-modal').addEventListener('click', closeStats);
+    document.getElementById('btn-stats-close-bottom').addEventListener('click', closeStats);
+    statsModal.addEventListener('click', (e) => {
+      if (e.target === statsModal) closeStats();
+    });
 
     // Host Reactions toggle
     const reactToggleBtn = document.getElementById('cfg-reactions-toggle');
@@ -3393,16 +3803,21 @@
     });
     document.getElementById('btn-rebuy').addEventListener('click', () => {
       if (!gameState) return;
+      const maxR = gameState.config.maxRebuys ?? 1;
+      const me = gameState.players.find(p => p.id === userProfile.id);
+      const used = me ? (me.rebuysUsed || 0) : 0;
+      if (maxR !== -1 && used >= maxR) {
+        showToast('سقف شارژ مجدد شما در این میز تمام شده است.', 'warn');
+        return;
+      }
       if (netMode === 'client') {
         if (hostConn && hostConn.open) hostConn.send({ type: 'rebuy', playerId: userProfile.id });
-      } else {
-        const me = gameState.players.find(p => p.id === userProfile.id);
-        if (me) {
-          me.chips = gameState.config.startingChips;
-          me.lastAction = 'شارژ مجدد';
-          showToast('چیپ شما شارژ شد!', 'success');
-          syncAndRender();
-        }
+      } else if (me) {
+        me.rebuysUsed = used + 1;
+        me.chips = gameState.config.startingChips;
+        me.lastAction = `شارژ مجدد (${me.rebuysUsed})`;
+        showToast('چیپ شما شارژ شد کاکو!', 'success');
+        syncAndRender();
       }
     });
 
