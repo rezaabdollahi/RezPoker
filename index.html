@@ -822,7 +822,7 @@
             <button type="button" data-preset="half" class="preset-bet-btn px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-bold text-gray-200 cursor-pointer">½ پات</button>
             <button type="button" data-preset="pot" class="preset-bet-btn px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-bold text-gray-200 cursor-pointer">پات</button>
             <button type="button" data-preset="allin" class="preset-bet-btn px-2 py-1 rounded bg-red-500/30 hover:bg-red-500/45 text-[10px] font-bold text-red-200 cursor-pointer">آل-این</button>
-            <input id="raise-slider" type="range" min="100" max="5000" step="10" value="100" class="flex-1 min-w-[70px]" />
+            <input id="raise-slider" type="range" min="100" max="5000" step="1" value="100" class="flex-1 min-w-[70px]" />
             <span id="raise-value-badge" class="font-mono font-black text-xs text-amber-300 min-w-[52px] text-center" dir="ltr">100</span>
           </div>
 
@@ -3345,7 +3345,7 @@
         const slider = document.getElementById('raise-slider');
         slider.min = minLegal;
         slider.max = maxTotal;
-        slider.step = Math.max(10, Math.floor(gameState.smallBlind / 2) || 10);
+        slider.step = 1;
         if (Number(slider.value) < minLegal || Number(slider.value) > maxTotal) {
           slider.value = minLegal;
         }
@@ -3778,7 +3778,13 @@
     });
 
     raiseSlider.addEventListener('input', () => {
-      raiseBadge.textContent = Number(raiseSlider.value).toLocaleString();
+      const val = Number(raiseSlider.value);
+      const maxV = Number(raiseSlider.max);
+      raiseBadge.textContent = val.toLocaleString();
+      const raiseBtn = document.getElementById('btn-raise-toggle');
+      if (raiseBtn) {
+        raiseBtn.textContent = val >= maxV ? '🔥 تایید آل-این' : 'تایید شرط';
+      }
     });
 
     document.querySelectorAll('.preset-bet-btn').forEach(btn => {
@@ -3792,8 +3798,13 @@
         else if (p === 'half') target = Math.max(minV, Math.min(maxV, gameState.currentBet + Math.floor(gameState.pot / 2)));
         else if (p === 'pot') target = Math.max(minV, Math.min(maxV, gameState.currentBet + gameState.pot));
         else if (p === 'allin') target = maxV;
+        raiseSlider.step = 1;
         raiseSlider.value = target;
         raiseBadge.textContent = target.toLocaleString();
+        const raiseBtn = document.getElementById('btn-raise-toggle');
+        if (raiseBtn) {
+          raiseBtn.textContent = target >= maxV ? '🔥 تایید آل-این' : 'تایید شرط';
+        }
       });
     });
 
