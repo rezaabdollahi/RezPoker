@@ -176,16 +176,36 @@
     }
     /* Compact layout when phone is physically rotated to Landscape */
     @media (orientation: landscape) and (max-height: 520px) {
-      header { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+      header { padding-top: 0.2rem !important; padding-bottom: 0.2rem !important; }
       #table-subbar { padding-top: 0.15rem !important; padding-bottom: 0.15rem !important; }
       #table-wrapper {
         width: 92vw !important;
         max-height: calc(100dvh - 132px) !important;
         min-height: 155px !important;
       }
+      #table-status-banner { margin-top: 0.25rem !important; padding: 0.25rem 0.75rem !important; font-size: 11px !important; }
+      #online-waiting-controls { margin-top: 0.25rem !important; gap: 0.35rem !important; transform: translateY(-10px); }
+      #online-waiting-controls button { padding: 0.28rem 0.65rem !important; font-size: 10px !important; }
       #action-dock { padding-top: 0.3rem !important; padding-bottom: 0.3rem !important; }
       .playing-card.lg { width: 46px !important; height: 66px !important; }
       .playing-card.sm { width: 28px !important; height: 40px !important; }
+    }
+
+    .playing-card.winner-card {
+      transform: scale(1.15) translateY(-5px) !important;
+      z-index: 26 !important;
+      box-shadow: 0 0 0 2.5px #facc15, 0 0 22px rgba(250, 204, 21, 0.95) !important;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease, opacity 0.35s ease;
+    }
+    .playing-card.sm.winner-card {
+      transform: scale(1.26) translateY(-6px) !important;
+      z-index: 28 !important;
+    }
+    .playing-card.dim-card {
+      opacity: 0.34 !important;
+      filter: brightness(0.5) saturate(0.42) !important;
+      transform: scale(0.91) !important;
+      transition: transform 0.35s ease, filter 0.35s ease, opacity 0.35s ease;
     }
     .playing-card.card-new {
       animation: cardDeal 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -938,12 +958,15 @@
           </div>
 
           <!-- Primary Action Buttons -->
-          <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+          <div id="primary-action-grid" class="grid grid-cols-3 gap-1.5 sm:gap-2">
             <button id="btn-fold" type="button" class="py-2.5 px-2 sm:px-3.5 rounded-xl bg-gradient-to-b from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 active:scale-95 text-white font-extrabold text-[11px] sm:text-xs whitespace-nowrap shadow-lg transition cursor-pointer">
               فولد (ولش کُ)
             </button>
             <button id="btn-check-call" type="button" class="py-2.5 px-2 sm:px-3.5 rounded-xl bg-gradient-to-b from-emerald-600 to-emerald-800 hover:from-emerald-500 hover:to-emerald-700 active:scale-95 text-white font-extrabold text-[11px] sm:text-xs whitespace-nowrap shadow-lg transition cursor-pointer">
               چک (رد بده)
+            </button>
+            <button id="btn-raise-cancel" type="button" class="hidden py-2.5 px-2 sm:px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 border border-white/15 text-gray-200 font-extrabold text-[11px] sm:text-xs whitespace-nowrap shadow-lg transition cursor-pointer">
+              انصراف ✕
             </button>
             <button id="btn-raise-toggle" type="button" class="py-2.5 px-2 sm:px-3.5 rounded-xl bg-gradient-to-b from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 active:scale-95 text-black font-black text-[11px] sm:text-xs whitespace-nowrap shadow-lg transition cursor-pointer">
               ریز (Raise)
@@ -1034,7 +1057,7 @@
           <img id="champion-avatar" src="" alt="قهرمان" class="w-16 h-16 rounded-full object-cover border-2 border-yellow-300 shadow-[0_0_25px_rgba(250,204,21,0.8)] mb-2" />
           <div class="text-xs text-amber-200 font-bold">قهرمان نهایی میز RezPoker</div>
           <div id="champion-name" class="text-lg sm:text-xl font-black text-white mt-0.5">---</div>
-          <div id="champion-chips" class="text-xs font-mono font-bold text-amber-300 mt-0.5" dir="ltr">0</div>
+          <div id="champion-chips" class="text-xs font-bold text-amber-300 mt-0.5" dir="rtl">0</div>
           <button id="btn-champion-rematch" type="button" class="mt-3 px-4 py-2 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs shadow-lg cursor-pointer transition">
             🔄 شروع دور جدید با همین میز و دوستان (بدون لینک جدید)
           </button>
@@ -3649,7 +3672,7 @@
     }
   }
 
-  function startHostOnline(resumeBackup = null, brokerIdx = null, triedCount = 0) {
+  function startHostOnline(resumeBackup = null, brokerIdx = null, triedCount = 0, forcedRoomCode = null) {
     let useBridge = false;
     if (brokerIdx === null) {
       const sel = document.getElementById('cfg-net-server');
@@ -3672,7 +3695,7 @@
     netMode = 'host';
     isHostBridge = useBridge;
     activeBrokerIdx = brokerIdx;
-    roomCode = resumeBackup ? resumeBackup.roomCode : generateRoomCode();
+    roomCode = resumeBackup ? resumeBackup.roomCode : (forcedRoomCode || generateRoomCode());
     hostEpoch = resumeBackup ? ((resumeBackup.hostEpoch || 1) + 1) : 1;
     lastSentHoleHand = {};
 
@@ -3699,10 +3722,10 @@
       if (!connectedOnce && netMode === 'host') {
         if (useBridge) {
           // If primary 3 bridge legs failed, try Mosquitto + Eclipse backups
-          startHostOnline(resumeBackup, 3, 1);
+          startHostOnline(resumeBackup, 3, 1, forcedRoomCode);
         } else if (triedCount + 1 < NET_TRANSPORTS.length) {
           const nextIdx = (Number(brokerIdx) + 1) % NET_TRANSPORTS.length;
-          startHostOnline(resumeBackup, nextIdx, triedCount + 1);
+          startHostOnline(resumeBackup, nextIdx, triedCount + 1, forcedRoomCode);
         } else {
           showToast('اتصال به هیچ‌کدام از سرورها برقرار نشد. اینترنت یا VPN را چک کنید.', 'error');
           cleanupNetwork();
@@ -3883,17 +3906,21 @@
   function shareInviteLink() {
     if (!roomCode) return;
     const link = getInviteLink();
+    const hostPl = (gameState && Array.isArray(gameState.players))
+      ? gameState.players.find(p => p.id === gameState.hostId)
+      : null;
+    const hostName = (hostPl && hostPl.name) ? hostPl.name : (userProfile.name || 'کاکو');
+    const shareMsg = `🃏 عامو بیا سر میز پوکرِ *${hostName}* توی RezPoker! 🔥\nکد اتاق: *${roomCode}*\nچیپ‌ها چیده شده، جات خالیه کاکو! رو لینک زیر بزن و بشین سر میز 👇\n${link}`;
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     if (isMobile && navigator.share) {
       navigator.share({
-        title: 'RezPoker Shiraz Holdem',
-        text: `بیا سر میز پوکر RezPoker! روی لینک زیر بزن:\n${link}`,
-        url: link
+        title: `میز پوکر ${hostName} — RezPoker`,
+        text: shareMsg
       }).catch(() => {
-        copyTextSafe(link);
+        copyTextSafe(shareMsg);
       });
     } else {
-      copyTextSafe(link);
+      copyTextSafe(shareMsg);
     }
   }
 
@@ -4104,7 +4131,7 @@
       if (attempts === 2) {
         for (const idx of secondaryIndices) launchProbe(idx);
       }
-      if (attempts >= 6) {
+      if (attempts >= 3) {
         clearInterval(clientJoinRetryInterval);
         clientJoinRetryInterval = null;
         // Check if user accidentally opened their own recent host link
@@ -4119,8 +4146,8 @@
             }
           }
         } catch (e) {}
-        showToast('پاسخی از میزبان دریافت نشد — مطمئن شوید صفحه میزبان باز است.', 'error');
-        cleanupNetwork();
+        showToast(`👑 میز ${clean} الان میزبان نداشت — شما میزبان سرور شدی و میز با همون لینک باز شد!`, 'success');
+        startHostOnline(null, 'auto', 0, clean);
         return;
       }
       for (const c of clientProbeClients) sendJoinOnClient(c);
@@ -4373,7 +4400,8 @@
     if (isNew) renderedCardIds.add(animKey);
 
     const isRed = card.suit === 'hearts' || card.suit === 'diamonds';
-    const winCls = isWinner ? 'winner-card' : '';
+    const hasShowdownWinners = !!(gameState && gameState.phase === 'SHOWDOWN' && Array.isArray(gameState.winningCardIds) && gameState.winningCardIds.length > 0);
+    const winCls = isWinner ? 'winner-card' : (hasShowdownWinners ? 'dim-card' : '');
     const newCls = isNew ? 'card-new' : '';
     const rName = SVG_RANK_NAMES[card.rank] || String(card.rank);
     const cdnUrl = `https://cdn.jsdelivr.net/gh/hayeah/playing-cards-assets@master/svg-cards/${rName}_of_${card.suit}.svg`;
@@ -4434,6 +4462,8 @@
     }
 
     updateBlindsHud();
+    const potDispEl = document.getElementById('pot-display');
+    if (potDispEl) potDispEl.classList.toggle('hidden', gameState.phase === 'WAITING');
     document.getElementById('pot-amount').textContent = gameState.pot.toLocaleString();
     const potStackEl = document.getElementById('pot-chip-stack');
     if (potStackEl) {
@@ -4781,12 +4811,13 @@
         }
         document.getElementById('raise-value-badge').textContent = Number(slider.value).toLocaleString();
         if (sliderOpen) {
-          btnRaise.textContent = Number(slider.value) >= maxTotal ? '🔥 تایید آل-این' : 'تایید شرط';
+          const sv = Number(slider.value);
+          btnRaise.textContent = sv >= maxTotal ? `🔥 تایید آل-این (${sv.toLocaleString()})` : `✅ تایید شرط (${sv.toLocaleString()})`;
         }
       } else {
         betControls.classList.add('opacity-40', 'pointer-events-none');
-        raiseRow.classList.add('hidden');
-        raiseRow.classList.remove('flex');
+        if (window._setRaiseModeUI) window._setRaiseModeUI(false);
+        else { raiseRow.classList.add('hidden'); raiseRow.classList.remove('flex'); }
       }
     }
   }
@@ -4885,7 +4916,7 @@
       heroEl.classList.add('flex');
       document.getElementById('champion-avatar').src = champ.avatar;
       document.getElementById('champion-name').textContent = champ.name;
-      document.getElementById('champion-chips').textContent = `${champ.chips.toLocaleString()} چیپ · ${ensurePlayerStats(champ).wins} برد`;
+      document.getElementById('champion-chips').innerHTML = `<bdi dir="ltr">${champ.chips.toLocaleString()}</bdi> چیپ · <bdi dir="ltr">${ensurePlayerStats(champ).wins}</bdi> برد`;
       const cBtn = document.getElementById('btn-champion-rematch');
       if (cBtn) cBtn.classList.toggle('hidden', netMode === 'client');
     } else {
@@ -4900,10 +4931,10 @@
     const huShark = [...sorted].sort((a, b) => ensurePlayerStats(b).huWins - ensurePlayerStats(a).huWins)[0];
 
     const awards = [
-      { icon: '👑', title: 'سلطان چیپ', name: leader ? leader.name : '-', val: leader ? leader.chips.toLocaleString() : '0', cls: 'border-amber-400/40 bg-amber-500/10 text-amber-200' },
-      { icon: '🔥', title: 'شاهِ آل-این', name: allInKing && ensurePlayerStats(allInKing).allIns > 0 ? allInKing.name : 'هنوز هیچکی', val: allInKing ? `${ensurePlayerStats(allInKing).allIns} بار` : '0', cls: 'border-red-400/40 bg-red-500/10 text-red-200' },
-      { icon: '🏃', title: 'استاد فولد', name: foldKing && ensurePlayerStats(foldKing).folds > 0 ? foldKing.name : 'همه شجاعن!', val: foldKing ? `${ensurePlayerStats(foldKing).folds} فولد` : '0', cls: 'border-sky-400/40 bg-sky-500/10 text-sky-200' },
-      { icon: '🦈', title: 'کوسه هدزآپ', name: huShark && ensurePlayerStats(huShark).huWins > 0 ? huShark.name : 'هنوز هیچکی', val: huShark ? `${ensurePlayerStats(huShark).huWins} برد` : '0', cls: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200' }
+      { icon: '👑', title: 'سلطان چیپ', name: leader ? leader.name : '-', val: `<bdi dir="ltr">${leader ? leader.chips.toLocaleString() : '0'}</bdi>`, cls: 'border-amber-400/40 bg-amber-500/10 text-amber-200' },
+      { icon: '🔥', title: 'شاهِ آل-این', name: allInKing && ensurePlayerStats(allInKing).allIns > 0 ? allInKing.name : 'هنوز هیچکی', val: `<bdi dir="ltr">${allInKing ? ensurePlayerStats(allInKing).allIns : 0}</bdi> بار`, cls: 'border-red-400/40 bg-red-500/10 text-red-200' },
+      { icon: '🏃', title: 'استاد فولد', name: foldKing && ensurePlayerStats(foldKing).folds > 0 ? foldKing.name : 'همه شجاعن!', val: `<bdi dir="ltr">${foldKing ? ensurePlayerStats(foldKing).folds : 0}</bdi> فولد`, cls: 'border-sky-400/40 bg-sky-500/10 text-sky-200' },
+      { icon: '🦈', title: 'کوسه هدزآپ', name: huShark && ensurePlayerStats(huShark).huWins > 0 ? huShark.name : 'هنوز هیچکی', val: `<bdi dir="ltr">${huShark ? ensurePlayerStats(huShark).huWins : 0}</bdi> برد`, cls: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200' }
     ];
 
     awardsEl.innerHTML = awards.map(a => `
@@ -4912,7 +4943,7 @@
           <div class="text-[10px] opacity-80 font-bold">${a.icon} ${a.title}</div>
           <div class="text-xs font-black text-white truncate">${a.name}</div>
         </div>
-        <span class="text-[11px] font-mono font-extrabold shrink-0" dir="ltr">${a.val}</span>
+        <span class="text-[11px] font-extrabold shrink-0" dir="rtl">${a.val}</span>
       </div>
     `).join('');
 
@@ -5259,8 +5290,39 @@
     const raiseRow = document.getElementById('raise-slider-row');
     const raiseSlider = document.getElementById('raise-slider');
     const raiseBadge = document.getElementById('raise-value-badge');
+    const btnFoldEl = document.getElementById('btn-fold');
+    const btnCheckCallEl = document.getElementById('btn-check-call');
+    const btnRaiseCancelEl = document.getElementById('btn-raise-cancel');
+    const btnRaiseToggleEl = document.getElementById('btn-raise-toggle');
 
-    document.getElementById('btn-raise-toggle').addEventListener('click', () => {
+    function setRaiseModeUI(open) {
+      if (open) {
+        raiseRow.classList.remove('hidden');
+        raiseRow.classList.add('flex');
+        btnFoldEl.classList.add('hidden');
+        btnCheckCallEl.classList.add('hidden');
+        btnRaiseCancelEl.classList.remove('hidden');
+        btnRaiseToggleEl.classList.add('col-span-2');
+        const val = Number(raiseSlider.value);
+        const maxV = Number(raiseSlider.max);
+        btnRaiseToggleEl.textContent = val >= maxV ? `🔥 تایید آل-این (${val.toLocaleString()})` : `✅ تایید شرط (${val.toLocaleString()})`;
+      } else {
+        raiseRow.classList.add('hidden');
+        raiseRow.classList.remove('flex');
+        btnFoldEl.classList.remove('hidden');
+        btnCheckCallEl.classList.remove('hidden');
+        btnRaiseCancelEl.classList.add('hidden');
+        btnRaiseToggleEl.classList.remove('col-span-2');
+      }
+    }
+    window._setRaiseModeUI = setRaiseModeUI;
+
+    btnRaiseCancelEl.addEventListener('click', () => {
+      setRaiseModeUI(false);
+      if (gameState) renderTable();
+    });
+
+    btnRaiseToggleEl.addEventListener('click', () => {
       const minV = Number(raiseSlider.min);
       const maxV = Number(raiseSlider.max);
       if (raiseRow.classList.contains('hidden')) {
@@ -5269,16 +5331,10 @@
           sendMyAction('raise', maxV);
           return;
         }
-        raiseRow.classList.remove('hidden');
-        raiseRow.classList.add('flex');
-        const raiseBtn = document.getElementById('btn-raise-toggle');
-        if (raiseBtn) {
-          raiseBtn.textContent = Number(raiseSlider.value) >= maxV ? '🔥 تایید آل-این' : 'تایید شرط';
-        }
+        setRaiseModeUI(true);
       } else {
         const val = Number(raiseSlider.value);
-        raiseRow.classList.add('hidden');
-        raiseRow.classList.remove('flex');
+        setRaiseModeUI(false);
         sendMyAction('raise', val);
       }
     });
@@ -5287,9 +5343,8 @@
       const val = Number(raiseSlider.value);
       const maxV = Number(raiseSlider.max);
       raiseBadge.textContent = val.toLocaleString();
-      const raiseBtn = document.getElementById('btn-raise-toggle');
-      if (raiseBtn) {
-        raiseBtn.textContent = val >= maxV ? '🔥 تایید آل-این' : 'تایید شرط';
+      if (btnRaiseToggleEl) {
+        btnRaiseToggleEl.textContent = val >= maxV ? `🔥 تایید آل-این (${val.toLocaleString()})` : `✅ تایید شرط (${val.toLocaleString()})`;
       }
     });
 
@@ -5309,7 +5364,7 @@
         raiseBadge.textContent = target.toLocaleString();
         const raiseBtn = document.getElementById('btn-raise-toggle');
         if (raiseBtn) {
-          raiseBtn.textContent = target >= maxV ? '🔥 تایید آل-این' : 'تایید شرط';
+          raiseBtn.textContent = target >= maxV ? `🔥 تایید آل-این (${target.toLocaleString()})` : `✅ تایید شرط (${target.toLocaleString()})`;
         }
       });
     });
