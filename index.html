@@ -127,9 +127,9 @@
     /* Playing Cards */
     .playing-card {
       position: relative;
-      width: 54px;
-      height: 76px;
-      border-radius: 7px;
+      width: 66px;
+      height: 94px;
+      border-radius: 8px;
       background: linear-gradient(155deg, #ffffff 0%, #f7f7f4 72%, #e6e3da 100%);
       box-shadow:
         0 6px 14px rgba(0, 0, 0, 0.55),
@@ -187,8 +187,9 @@
       #online-waiting-controls { margin-top: 0.25rem !important; gap: 0.35rem !important; transform: translateY(-10px); }
       #online-waiting-controls button { padding: 0.28rem 0.65rem !important; font-size: 10px !important; }
       #action-dock { padding-top: 0.3rem !important; padding-bottom: 0.3rem !important; }
-      .playing-card.lg { width: 46px !important; height: 66px !important; }
-      .playing-card.sm { width: 28px !important; height: 40px !important; }
+      .playing-card { width: 52px !important; height: 74px !important; }
+      .playing-card.lg { width: 54px !important; height: 76px !important; }
+      .playing-card.sm { width: 34px !important; height: 48px !important; }
     }
 
     .playing-card.winner-card {
@@ -212,16 +213,16 @@
     }
 
     .playing-card.sm {
-      width: 36px;
-      height: 52px;
-      border-radius: 5px;
+      width: 44px;
+      height: 62px;
+      border-radius: 6px;
       padding: 2px 3px;
     }
 
     .playing-card.lg {
-      width: 60px;
-      height: 86px;
-      border-radius: 8px;
+      width: 72px;
+      height: 102px;
+      border-radius: 9px;
       padding: 5px 6px;
     }
 
@@ -549,9 +550,9 @@
     @media (max-width: 640px) {
       .poker-table-outer { padding: 7px; }
       .poker-table-rail { padding: 4px; }
-      .playing-card { width: 35px; height: 52px; padding: 2px 3px; border-radius: 5px; }
-      .playing-card.lg { width: 42px; height: 58px; padding: 2px 3px; border-radius: 6px; }
-      .playing-card.sm { width: 24px; height: 35px; padding: 1px 2px; border-radius: 4px; }
+      .playing-card { width: 46px; height: 65px; padding: 2px 3px; border-radius: 6px; }
+      .playing-card.lg { width: 56px; height: 78px; padding: 2px 3px; border-radius: 7px; }
+      .playing-card.sm { width: 32px; height: 46px; padding: 1px 2px; border-radius: 5px; }
     }
   </style>
 </head>
@@ -581,23 +582,21 @@
 
   <!-- Top HUD Bar (Safe-area & Mobile-optimized) -->
   <header class="w-full bg-black/65 backdrop-blur-md border-b border-amber-500/20 z-30 shrink-0" style="padding-top: env(safe-area-inset-top);">
-    <div class="w-full px-3 py-2 flex items-center justify-between gap-2">
-      <!-- Brand -->
-      <div class="flex items-center gap-2 min-w-0">
+    <div id="header-top-row" class="w-full px-3 py-2 flex items-center justify-between gap-2">
+      <!-- Brand (shown in Lobby; hidden in-table to keep top bar clean) -->
+      <div id="header-brand" class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center shadow-lg shrink-0 text-black font-black text-base">
           ♠
         </div>
         <div class="min-w-0">
           <h1 class="text-xs sm:text-base font-extrabold text-amber-300 truncate leading-tight" dir="ltr">RezPoker Shiraz Holdem</h1>
-          <div class="flex items-center gap-1.5">
-            <span id="mode-badge" class="hidden text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold">آفلاین</span>
-          </div>
         </div>
       </div>
 
       <!-- Right Controls -->
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="btn-stats-open" type="button" class="hidden w-8 h-8 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="آمار میز">📊</button>
+        <button id="btn-fullscreen" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="تمام‌صفحه (مخفی کردن نوار مرورگر)">⛶</button>
         <button id="btn-landscape" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="حالت افقی (Landscape)">📲</button>
         <button id="btn-sound" type="button" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm transition cursor-pointer shrink-0" title="صدا">🔊</button>
         <button id="btn-install-help" type="button" class="px-2 h-8 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-[11px] font-bold transition cursor-pointer flex items-center gap-1 shrink-0" title="نصب روی گوشی">
@@ -611,9 +610,10 @@
       </div>
     </div>
 
-    <!-- In-Table Sub-Bar: Blinds HUD + Share Invite Link -->
-    <div id="table-subbar" class="hidden w-full px-3 py-1.5 bg-emerald-950/60 border-t border-white/10 items-center justify-between gap-2 text-xs">
-      <div id="blinds-hud" class="flex items-center gap-2 min-w-0">
+    <!-- In-Table Sub-Bar: Status/Server Badge + Blinds HUD + Share Invite Link -->
+    <div id="table-subbar" class="hidden w-full px-3 py-1.5 bg-emerald-950/60 border-t border-white/10 items-center justify-between gap-2 text-xs flex-wrap">
+      <div id="blinds-hud" class="flex items-center gap-2 min-w-0 flex-wrap">
+        <span id="mode-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-bold whitespace-nowrap shrink-0">آفلاین</span>
         <div class="flex items-center gap-1 shrink-0">
           <span class="text-gray-400 text-[11px]">بلایند:</span>
           <span id="hud-blinds" class="font-extrabold text-amber-300" dir="ltr">50 / 100</span>
@@ -687,8 +687,11 @@
           <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-1.5">
             <span>🔗</span> ورود به میز دوستت با لینک دعوت
           </h3>
-          <div class="flex gap-2">
-            <input id="join-room-input" type="text" placeholder="لینک دعوت را اینجا جای‌گذاری کنید..." class="flex-1 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 focus:border-emerald-400 focus:outline-none text-xs sm:text-sm text-center text-amber-200" />
+          <div class="flex gap-1.5">
+            <input id="join-room-input" type="text" placeholder="لینک دعوت یا کد میز..." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 focus:border-emerald-400 focus:outline-none text-xs sm:text-sm text-center text-amber-200" />
+            <button id="btn-paste-join" type="button" class="px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 active:scale-95 text-amber-200 font-extrabold text-xs shadow transition cursor-pointer shrink-0" title="چسباندن لینک از کلیپ‌بورد و ورود سریع">
+              📋
+            </button>
             <button id="btn-join-online" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-sm shadow-lg transition cursor-pointer shrink-0">
               ورود به میز
             </button>
@@ -1083,25 +1086,48 @@
   'use strict';
 
   /* =========================================================
-     1. PWA MANIFEST (Dynamic for Android/iOS Home Screen)
+     1. PWA MANIFEST & SERVICE WORKER (Android WebAPK / iOS Home Screen)
      ========================================================= */
   try {
-    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#0d3b27"/><circle cx="96" cy="96" r="76" fill="none" stroke="#e5b84b" stroke-width="8"/><text x="96" y="124" font-size="96" text-anchor="middle" fill="#f6d884" font-family="serif">♠</text></svg>`;
-    const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
-    const manifest = {
-      name: 'RezPoker Shiraz Holdem',
-      short_name: 'RezPoker',
-      start_url: '.',
-      display: 'standalone',
-      orientation: 'any',
-      background_color: '#09100e',
-      theme_color: '#0b1f17',
-      icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+    const attachInlineManifest = () => {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#0d3b27"/><circle cx="96" cy="96" r="76" fill="none" stroke="#e5b84b" stroke-width="8"/><text x="96" y="124" font-size="96" text-anchor="middle" fill="#f6d884" font-family="serif">♠</text></svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+      const manifest = {
+        id: './',
+        name: 'RezPoker Shiraz Holdem',
+        short_name: 'RezPoker',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
+        launch_handler: { client_mode: ['focus-existing', 'auto'] },
+        orientation: 'any',
+        background_color: '#09100e',
+        theme_color: '#0b1f17',
+        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }]
+      };
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(link);
     };
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-    document.head.appendChild(link);
+    if (window.location.protocol === 'https:' || window.location.hostname === 'localhost') {
+      fetch('./manifest.json', { method: 'HEAD' }).then(res => {
+        if (res && res.ok) {
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = './manifest.json';
+          document.head.appendChild(link);
+        } else {
+          attachInlineManifest();
+        }
+      }).catch(() => attachInlineManifest());
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      }
+    } else {
+      attachInlineManifest();
+    }
   } catch (e) {}
 
   /* =========================================================
@@ -1778,6 +1804,8 @@
   let reconnectTimer = null;
   let lastTickSecond = -1;
   let myPrivateCards = []; // For client mode, hole cards received privately
+  let myPrivateCardsHand = -1;
+  let lastAcceptedEpoch = 0;
   let renderedCardIds = new Set(); // Prevents re-animating cards already on table
 
   function createInitialGameState(cfg) {
@@ -3441,6 +3469,7 @@
     mqttPublish(`${base}/public`, {
       type: 'state',
       hostId: userProfile.id,
+      hostEpoch,
       state: sanitizeStateForPlayer('__PUBLIC__', true)
     });
     // 2. Private hole cards to each human player (sent once per hand unless forced)
@@ -3525,7 +3554,7 @@
               continue;
             }
             if (!playerLastSeenAt[p.id]) playerLastSeenAt[p.id] = now;
-            const onlineNow = !p.disconnected && (now - playerLastSeenAt[p.id] <= 22000);
+            const onlineNow = !p.disconnected && (now - playerLastSeenAt[p.id] <= 35000);
             if ((p.isOnline !== false) !== onlineNow) {
               p.isOnline = onlineNow;
               presenceChanged = true;
@@ -3672,6 +3701,22 @@
     }
   }
 
+  function demoteSelfToClient(targetRoomCode) {
+    if (netMode !== 'host' || !targetRoomCode) return;
+    showToast('🔄 میزبان جدیدی روی میز فعال شد — در حال همگام‌سازی خودکار...', 'info');
+    joinOnlineRoom(targetRoomCode, 'auto');
+  }
+
+  function handleHostPublicMessage(msg) {
+    if (netMode !== 'host' || !msg || typeof msg !== 'object') return;
+    if ((msg.type === 'state' || msg.type === 'hb') && msg.hostId && msg.hostId !== userProfile.id) {
+      const msgEpoch = (msg.type === 'state' && msg.state ? msg.state.hostEpoch : msg.hostEpoch) || 1;
+      if (msgEpoch > hostEpoch || (msgEpoch === hostEpoch && String(msg.hostId) < String(userProfile.id))) {
+        demoteSelfToClient(roomCode);
+      }
+    }
+  }
+
   function startHostOnline(resumeBackup = null, brokerIdx = null, triedCount = 0, forcedRoomCode = null) {
     let useBridge = false;
     if (brokerIdx === null) {
@@ -3713,9 +3758,9 @@
 
     if (useBridge) {
       // Connect simultaneously to EMQX (Iran direct / global fast), Nostr Port 443 relays (nos.lol + damus.io — VPN-proof), and HiveMQ
-      mqttClient = createHostBridgeClient([0, 1, 2, 3], clientId, [`${base}/to_host`]);
+      mqttClient = createHostBridgeClient([0, 1, 2, 3], clientId, [`${base}/to_host`, `${base}/public`]);
     } else {
-      mqttClient = createNetClient(brokerIdx, clientId, [`${base}/to_host`]);
+      mqttClient = createNetClient(brokerIdx, clientId, [`${base}/to_host`, `${base}/public`]);
     }
 
     const fallbackTimer = setTimeout(() => {
@@ -3737,6 +3782,7 @@
       clearTimeout(fallbackTimer);
       const base = topicBase(roomCode);
       mqttClient.subscribe(`${base}/to_host`, { qos: 0 });
+      mqttClient.subscribe(`${base}/public`, { qos: 0 });
 
       if (!connectedOnce) {
         connectedOnce = true;
@@ -3779,7 +3825,11 @@
     mqttClient.on('message', (topic, payload) => {
       try {
         const msg = JSON.parse(payload.toString());
-        handleHostIncomingMessage(msg);
+        if (topic && topic.endsWith('/public')) {
+          handleHostPublicMessage(msg);
+        } else {
+          handleHostIncomingMessage(msg);
+        }
       } catch (e) {}
     });
   }
@@ -3800,11 +3850,15 @@
     // Upgrade to Multi-Bridge across all relays so Iran/global players stay seamlessly connected
     const oldClient = mqttClient;
     const bridgeId = `rp_h_${userProfile.id}_${Math.random().toString(36).slice(2, 6)}`;
-    mqttClient = createHostBridgeClient([0, 1, 2, 3], bridgeId, [`${base}/to_host`]);
+    mqttClient = createHostBridgeClient([0, 1, 2, 3], bridgeId, [`${base}/to_host`, `${base}/public`]);
     mqttClient.on('message', (topic, payload) => {
       try {
         const msg = JSON.parse(payload.toString());
-        handleHostIncomingMessage(msg);
+        if (topic && topic.endsWith('/public')) {
+          handleHostPublicMessage(msg);
+        } else {
+          handleHostIncomingMessage(msg);
+        }
       } catch (e) {}
     });
     if (oldClient && oldClient.end) {
@@ -3940,6 +3994,9 @@
     activeBrokerIdx = bIdx;
     hasJoinedRoom = false;
     lastHostActivityAt = Date.now();
+    lastAcceptedEpoch = 0;
+    myPrivateCards = [];
+    myPrivateCardsHand = -1;
 
     const base = topicBase(clean);
     const subTopics = [`${base}/public`, `${base}/priv/${userProfile.id}`];
@@ -3955,18 +4012,35 @@
     showToast(`در حال پیدا کردن سریع‌ترین سرور برای میز ${clean}...`, 'info');
 
     let lockedClient = null;
+    let isReprobing = false;
+    let lastReprobeAt = 0;
 
     function handleIncomingClientMessage(topic, payload, sourceClient, sourceIdx) {
       let msg;
       try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
       if (!msg || typeof msg !== 'object') return;
 
-      // Lock onto the first transport that delivers a valid message from the Host
-      if (!lockedClient && netMode === 'client' && (msg.type === 'state' || msg.type === 'error' || msg.type === 'hole_cards')) {
+      // Ignore stale messages from an older superseded host epoch
+      if (msg.type === 'state' || msg.type === 'hb') {
+        const msgEpoch = (msg.type === 'state' && msg.state ? msg.state.hostEpoch : msg.hostEpoch) || 1;
+        if (msgEpoch < lastAcceptedEpoch) return;
+        if (msgEpoch > lastAcceptedEpoch) lastAcceptedEpoch = msgEpoch;
+      }
+
+      // Lock onto the first transport that delivers a valid message from the Host (initial join OR relay failover re-probe)
+      const canLock = (!lockedClient || isReprobing) && netMode === 'client' &&
+        (msg.type === 'state' || msg.type === 'error' || msg.type === 'hole_cards' || (isReprobing && msg.type === 'hb'));
+      if (canLock) {
+        const prevLocked = lockedClient;
+        const wasReprobe = isReprobing;
         lockedClient = sourceClient;
         mqttClient = sourceClient;
         activeBrokerIdx = sourceIdx;
-        // Close all losing probe connections cleanly
+        isReprobing = false;
+        // Close old stale client & all losing probe connections cleanly
+        if (prevLocked && prevLocked !== sourceClient) {
+          try { prevLocked.end(true); } catch (e) {}
+        }
         for (const p of clientProbeClients) {
           if (p !== sourceClient) {
             try { p.end(true); } catch (e) {}
@@ -3974,7 +4048,12 @@
         }
         clientProbeClients = [];
         const winSpec = NET_TRANSPORTS[sourceIdx];
-        if (winSpec) showToast(`وصل شدید! (${winSpec.name})`, 'success');
+        if (wasReprobe) {
+          if (winSpec) showToast(`اتصال خودکار به سرور سالم منتقل شد (${winSpec.name})`, 'success');
+          mqttPublish(`${base}/to_host`, { type: 'ping', playerId: userProfile.id });
+        } else if (winSpec) {
+          showToast(`وصل شدید! (${winSpec.name})`, 'success');
+        }
       }
 
       if (lockedClient && sourceClient !== lockedClient) return;
@@ -4013,12 +4092,14 @@
             }
           }
         }
-        // Restore our own private hole cards into our player object
+        // Restore our own private hole cards ONLY when we actually have active cards in this exact hand
         const me = gameState.players.find(p => p.id === userProfile.id);
-        if (me && myPrivateCards.length === 2 && gameState.phase !== 'WAITING' && !me.folded) {
+        if (!me || gameState.phase === 'WAITING' || me.folded || !me.hasCards) {
+          myPrivateCards = [];
+          myPrivateCardsHand = -1;
+        } else if (myPrivateCards.length === 2 && myPrivateCardsHand === gameState.handNumber) {
           if (me.holeCards.length !== 2) me.holeCards = myPrivateCards;
         }
-        if (gameState.phase === 'WAITING') myPrivateCards = [];
 
         if (document.getElementById('table-view').classList.contains('hidden')) {
           enterTableView();
@@ -4036,9 +4117,10 @@
       } else if (msg.type === 'hole_cards') {
         lastHostActivityAt = Date.now();
         myPrivateCards = msg.holeCards || [];
+        myPrivateCardsHand = typeof msg.handNumber === 'number' ? msg.handNumber : (gameState ? gameState.handNumber : -1);
         if (gameState) {
           const me = gameState.players.find(p => p.id === userProfile.id);
-          if (me) me.holeCards = myPrivateCards;
+          if (me && !me.folded && me.hasCards) me.holeCards = myPrivateCards;
           renderTable();
         }
       } else if (msg.type === 'toast') {
@@ -4092,8 +4174,9 @@
       } catch (e) {}
     }
 
-    function launchProbe(idx) {
-      if (netMode !== 'client' || hasJoinedRoom || lockedClient) return;
+    function launchProbe(idx, forReprobe = false) {
+      if (netMode !== 'client') return;
+      if (!forReprobe && (hasJoinedRoom || lockedClient)) return;
       const spec = NET_TRANSPORTS[idx];
       if (!spec) return;
       if (spec.type === 'mqtt' && typeof mqtt === 'undefined') return;
@@ -4102,12 +4185,19 @@
       clientProbeClients.push(c);
 
       c.on('connect', () => {
-        if (netMode !== 'client' || (lockedClient && lockedClient !== c)) return;
+        if (netMode !== 'client') return;
+        if (!isReprobing && lockedClient && lockedClient !== c) return;
         try {
           c.subscribe(`${base}/public`, { qos: 0 });
           c.subscribe(`${base}/priv/${userProfile.id}`, { qos: 0 });
         } catch (e) {}
-        sendJoinOnClient(c);
+        if (forReprobe) {
+          try {
+            c.publish(`${base}/to_host`, JSON.stringify({ type: 'ping', playerId: userProfile.id, _mid: `${userProfile.id}_${++netMsgSeq}` }), { qos: 0 });
+          } catch (e) {}
+        } else {
+          sendJoinOnClient(c);
+        }
       });
 
       c.on('message', (topic, payload) => {
@@ -4115,8 +4205,23 @@
       });
     }
 
+    function reprobeClientTransport() {
+      if (netMode !== 'client' || !hasJoinedRoom) return;
+      const now = Date.now();
+      if (isReprobing && now - lastReprobeAt < 9000) return;
+      lastReprobeAt = now;
+      isReprobing = true;
+      for (const p of clientProbeClients) {
+        if (p !== lockedClient) { try { p.end(true); } catch (e) {} }
+      }
+      clientProbeClients = [];
+      for (let i = 0; i < NET_TRANSPORTS.length; i++) {
+        launchProbe(i, true);
+      }
+    }
+
     // Launch primary probes immediately in parallel (e.g., EMQX + HTTPS 443)
-    for (const idx of primaryIndices) launchProbe(idx);
+    for (const idx of primaryIndices) launchProbe(idx, false);
 
     let attempts = 0;
     if (clientJoinRetryInterval) clearInterval(clientJoinRetryInterval);
@@ -4127,11 +4232,12 @@
         return;
       }
       attempts++;
-      // After 3.6s (2nd tick), also launch secondary backup probes in parallel
+      // After 4s (2nd tick), also launch secondary backup probes in parallel
       if (attempts === 2) {
-        for (const idx of secondaryIndices) launchProbe(idx);
+        for (const idx of secondaryIndices) launchProbe(idx, false);
       }
-      if (attempts >= 3) {
+      // Wait 8s (4 ticks) so backup relays have time to answer before claiming an empty room
+      if (attempts >= 4) {
         clearInterval(clientJoinRetryInterval);
         clientJoinRetryInterval = null;
         // Check if user accidentally opened their own recent host link
@@ -4153,7 +4259,7 @@
       for (const c of clientProbeClients) sendJoinOnClient(c);
     }, 2000);
 
-    // Watchdog + lightweight 9s presence ping (zero lag)
+    // Watchdog: 8s presence ping + silent relay auto-reprobe at 7.5s + conservative 22s abrupt failover
     if (clientWatchdogInterval) clearInterval(clientWatchdogInterval);
     let clientPingTicks = 0;
     clientWatchdogInterval = setInterval(() => {
@@ -4162,10 +4268,17 @@
       if (clientPingTicks % 4 === 0 && mqttClient && mqttClient.connected && roomCode) {
         mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'ping', playerId: userProfile.id });
       }
-      const limitMs = 6500;
-      if (Date.now() - lastHostActivityAt > limitMs) {
+      const silentMs = Date.now() - lastHostActivityAt;
+      // If current relay goes silent for 7.5s, silently re-probe all relays to hop off any dead relay
+      if (silentMs > 7500 && silentMs < 22000) {
+        reprobeClientTransport();
+      }
+      if (silentMs > 12000) {
         const rb = document.getElementById('reconnect-banner');
         if (rb) { rb.classList.remove('hidden'); rb.classList.add('flex'); }
+      }
+      const limitMs = 22000;
+      if (silentMs > limitMs) {
         const candidates = gameState.players
           .filter(p => !p.isBot && !p.disconnected && p.isOnline !== false && p.id !== gameState.hostId)
           .sort((a, b) => a.seatIndex - b.seatIndex);
@@ -4522,7 +4635,7 @@
       if (c) {
         commHtml += renderCardHTML(c, '', gameState.winningCardIds.includes(c.id), 'comm_');
       } else {
-        commHtml += `<div class="w-[35px] sm:w-[54px] h-[52px] sm:h-[76px] rounded-md sm:rounded-lg border border-dashed border-emerald-300/20 bg-black/15"></div>`;
+        commHtml += `<div class="w-[46px] sm:w-[66px] h-[65px] sm:h-[94px] rounded-md sm:rounded-lg border border-dashed border-emerald-300/20 bg-black/15"></div>`;
       }
     }
     commEl.innerHTML = commHtml;
@@ -4666,8 +4779,11 @@
     const btnRebuy = document.getElementById('btn-rebuy');
     const btnDealNext = document.getElementById('btn-deal-next');
 
-    const myCards = me && me.holeCards && me.holeCards.length === 2 ? me.holeCards : myPrivateCards;
-    if (me && !me.folded && myCards.length === 2) {
+    const hasActiveHole = !!(me && !me.folded && gameState.phase !== 'WAITING' && (me.hasCards || (me.holeCards && me.holeCards.length === 2)));
+    const myCards = hasActiveHole
+      ? (me.holeCards && me.holeCards.length === 2 ? me.holeCards : (myPrivateCardsHand === gameState.handNumber ? myPrivateCards : []))
+      : [];
+    if (hasActiveHole && myCards.length === 2) {
       dockCards.innerHTML =
         renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), 'dock_') +
         renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), 'dock_');
@@ -4706,7 +4822,14 @@
       if (oddsWrap) oddsWrap.classList.add('hidden');
       dockCards.innerHTML = `<div class="text-xs text-red-300 font-bold px-2">کشیدی کنار کاکو</div>`;
       handStrengthEl.textContent = 'بشین تا دست تموم شه...';
+    } else if (me && me.chips <= 0 && !me.allIn && gameState.phase !== 'WAITING') {
+      const oddsWrap = document.getElementById('win-odds-wrap');
+      if (oddsWrap) oddsWrap.classList.add('hidden');
+      dockCards.innerHTML = `<div class="text-xs text-amber-300 font-bold px-2">چیپت تموم شد کاکو</div>`;
+      handStrengthEl.textContent = 'ریبای بزن یا منتظر دست بعد بمون...';
     } else {
+      const oddsWrap = document.getElementById('win-odds-wrap');
+      if (oddsWrap) oddsWrap.classList.add('hidden');
       dockCards.innerHTML = '';
       handStrengthEl.textContent = 'در انتظار شروع دست...';
     }
@@ -4721,7 +4844,7 @@
     const activeHumansInHand = gameState.players.filter(p => !p.isBot && !p.folded && !p.allIn && p.chips > 0);
     const activeBotsInHand = gameState.players.filter(p => p.isBot && !p.folded && p.chips > 0);
     // Only offer Fast-Forward when human is folded/busted (NOT while watching their own live All-In runout!)
-    const showFastFwd = (netMode !== 'client' && !isShowdownOrWait && !isMeAllInLive && activeHumansInHand.length === 0 && activeBotsInHand.length >= 1 && !fastForwardBots);
+    const showFastFwd = (netMode === 'offline' && !isShowdownOrWait && !isMeAllInLive && activeHumansInHand.length === 0 && activeBotsInHand.length >= 1 && !fastForwardBots);
 
     const bustedMidHand = !!(me && me.chips <= 0 && !isShowdownOrWait && !isMeAllInLive && (me.folded || !(me.holeCards && me.holeCards.length === 2)));
     if (isShowdownOrWait || showFastFwd || bustedMidHand) {
@@ -4833,6 +4956,10 @@
     document.getElementById('table-subbar').classList.add('flex');
     document.getElementById('btn-leave-table').classList.remove('hidden');
     document.getElementById('btn-stats-open').classList.remove('hidden');
+    const hb = document.getElementById('header-brand');
+    if (hb) hb.classList.add('hidden');
+    const profBtn = document.getElementById('btn-profile-open');
+    if (profBtn) profBtn.classList.add('hidden');
 
     const modeBadge = document.getElementById('mode-badge');
     modeBadge.classList.remove('hidden');
@@ -4888,6 +5015,10 @@
     document.getElementById('table-subbar').classList.remove('flex');
     document.getElementById('btn-leave-table').classList.add('hidden');
     document.getElementById('btn-stats-open').classList.add('hidden');
+    const hb = document.getElementById('header-brand');
+    if (hb) hb.classList.remove('hidden');
+    const profBtn = document.getElementById('btn-profile-open');
+    if (profBtn) profBtn.classList.remove('hidden');
     document.getElementById('stats-modal').classList.add('hidden');
     document.getElementById('mode-badge').classList.add('hidden');
     document.getElementById('room-code-bar').classList.add('hidden');
@@ -5001,7 +5132,18 @@
   function sendMyAction(action, amount = 0) {
     sfx.ensure();
     if (netMode === 'client') {
+      const snapHand = gameState ? gameState.handNumber : 0;
+      const snapTurn = gameState ? gameState.turnSeat : -1;
+      const snapPhase = gameState ? gameState.phase : '';
       mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'action', playerId: userProfile.id, action, amount });
+      // Auto-retry once after 1.6s if turn hasn't advanced (protects against flaky mobile/VPN packet drops)
+      setTimeout(() => {
+        if (netMode !== 'client' || !gameState || !roomCode) return;
+        const me = gameState.players.find(p => p.id === userProfile.id);
+        if (me && gameState.handNumber === snapHand && gameState.turnSeat === snapTurn && gameState.phase === snapPhase && me.seatIndex === snapTurn) {
+          mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'action', playerId: userProfile.id, action, amount });
+        }
+      }, 1600);
     } else {
       handlePlayerAction(userProfile.id, action, amount);
     }
@@ -5481,6 +5623,51 @@
       };
       window.addEventListener('orientationchange', onViewportOrientChange);
       window.addEventListener('resize', onViewportOrientChange);
+    }
+
+    // Fullscreen toggle (hides Chrome top/bottom bars when opened from a link)
+    const fsBtn = document.getElementById('btn-fullscreen');
+    if (fsBtn) {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+      if (isStandalone || !canFs) {
+        fsBtn.classList.add('hidden');
+      } else {
+        fsBtn.addEventListener('click', async () => {
+          try {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+              if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+              else if (document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen();
+              fsBtn.classList.add('bg-amber-500/30', 'border', 'border-amber-400/60');
+            } else {
+              if (document.exitFullscreen) await document.exitFullscreen();
+              else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+              fsBtn.classList.remove('bg-amber-500/30', 'border', 'border-amber-400/60');
+            }
+          } catch (e) {}
+        });
+      }
+    }
+
+    // 1-tap Paste & Join from clipboard (great for opening installed PWA directly on iOS/Android)
+    const pasteJoinBtn = document.getElementById('btn-paste-join');
+    if (pasteJoinBtn) {
+      pasteJoinBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const txt = (await navigator.clipboard.readText() || '').trim();
+            if (txt) {
+              const inp = document.getElementById('join-room-input');
+              if (inp) inp.value = txt;
+              joinOnlineRoom(txt);
+              return;
+            }
+          }
+          showToast('ابتدا لینک یا کد اتاق را کپی کنید.', 'warn');
+        } catch (e) {
+          showToast('دسترسی کلیپ‌بورد داده نشد — لینک را دستی در کادر جای‌گذاری کنید.', 'warn');
+        }
+      });
     }
 
     // Header buttons
