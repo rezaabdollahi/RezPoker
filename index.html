@@ -603,7 +603,13 @@
       <!-- Action Controls -->
       <div class="flex items-center gap-1 shrink-0 mr-auto">
         <button id="btn-stats-open" type="button" class="hidden w-7 h-7 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="آمار میز">📊</button>
-        <button id="btn-fullscreen" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="تمام‌صفحه (مخفی کردن نوار مرورگر)">⛶</button>
+        <div class="relative shrink-0">
+          <button id="btn-fullscreen" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="تمام‌صفحه (مخفی کردن نوار مرورگر)">⛶</button>
+          <div id="fs-coach-bubble" class="hidden absolute top-9 left-1/2 -translate-x-1/2 z-50 px-2.5 py-1 rounded-xl bg-amber-400 text-black text-[10px] font-black whitespace-nowrap shadow-[0_0_20px_rgba(251,191,36,0.9)] border border-white/60 animate-pulse cursor-pointer">
+            <span class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-amber-400 rotate-45 border-t border-l border-white/60"></span>
+            <span class="relative z-10">⛶ تمام‌صفحه بزن!</span>
+          </div>
+        </div>
         <button id="btn-landscape" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="حالت افقی (Landscape)">📲</button>
         <button id="btn-sound" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="صدا">🔊</button>
         <button id="btn-install-help" type="button" class="px-2 h-7 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-[11px] font-bold transition cursor-pointer flex items-center gap-1 shrink-0" title="نصب روی گوشی">
@@ -613,6 +619,7 @@
           <img id="header-avatar" src="" alt="پروفایل" class="w-5 h-5 rounded-full object-cover bg-emerald-800 border border-amber-400/50 shrink-0" />
           <span id="header-name" class="text-xs font-bold text-white max-w-[58px] sm:max-w-[90px] truncate">شما</span>
         </button>
+        <button id="btn-stand-up" type="button" class="hidden px-2 h-7 rounded-lg bg-zinc-700/90 hover:bg-zinc-600 border border-white/15 text-amber-200 text-[10px] sm:text-[11px] font-bold transition cursor-pointer shrink-0" title="بلند شدن از صندلی و تماشا">🧍 بلند شدن</button>
         <button id="btn-leave-table" type="button" class="hidden px-2.5 h-7 rounded-lg bg-red-600/85 hover:bg-red-500 text-white text-[11px] font-bold transition cursor-pointer shrink-0">خروج</button>
       </div>
     </div>
@@ -620,7 +627,11 @@
     <!-- Single-Line Ultra-Thin Sub-Bar: Status/Server Badge + Blinds HUD -->
     <div id="table-subbar" class="hidden w-full px-2.5 py-1 bg-emerald-950/60 border-t border-white/10 items-center justify-between gap-2 text-[11px] flex-nowrap overflow-hidden">
       <div id="blinds-hud" class="flex items-center gap-1.5 min-w-0 flex-nowrap overflow-hidden w-full justify-between">
-        <span id="mode-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-bold whitespace-nowrap shrink-0">آفلاین</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="mode-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-bold whitespace-nowrap shrink-0">آفلاین</span>
+          <button id="hud-room-code" type="button" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 font-mono font-black tracking-wider whitespace-nowrap shrink-0 cursor-pointer transition" title="کپی کد اتاق" dir="ltr"></button>
+          <span id="hud-spectators" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-gray-200 border border-white/15 font-bold whitespace-nowrap shrink-0">👀 0</span>
+        </div>
         <div class="flex items-center gap-1.5 min-w-0 truncate">
           <div class="flex items-center gap-1 shrink-0">
             <span class="text-gray-400 text-[10px]">بلایند:</span>
@@ -638,15 +649,12 @@
 
   <!-- ==================== LOBBY VIEW ==================== -->
   <main id="lobby-view" class="flex-1 overflow-y-auto custom-scroll p-3 sm:p-5 flex flex-col items-center justify-start sm:justify-center gap-3">
-    <!-- Direct Invite Banner (shown when opened via ?room= link) -->
-    <div id="invite-link-banner" class="hidden w-full max-w-4xl bg-gradient-to-l from-emerald-900/90 to-teal-950/90 border-2 border-amber-400/70 rounded-2xl p-4 shadow-2xl flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="text-center sm:text-right">
-        <div class="text-sm sm:text-base font-black text-amber-300">🃏 شما به یک میز آنلاین RezPoker دعوت شدید!</div>
-        <div class="text-xs text-emerald-100 mt-1">اگر دوست دارید ابتدا اسم و عکس خود را پایین تنظیم کنید و سپس روی دکمه ورود بزنید.</div>
-      </div>
-      <button id="btn-join-invited" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-black font-black text-sm shadow-xl transition cursor-pointer shrink-0">
-        🚀 ورود مستقیم به میز
+    <!-- Direct Invite Hero Button (shown prominently when opened via ?room= link) -->
+    <div id="invite-link-banner" class="hidden w-full max-w-xl bg-gradient-to-b from-amber-500/20 to-emerald-950/90 border-2 border-amber-400/80 rounded-2xl p-4 shadow-2xl flex-col items-center gap-3 text-center">
+      <button id="btn-join-invited" type="button" class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 active:scale-[0.98] text-black font-black text-sm sm:text-base shadow-[0_0_25px_rgba(251,191,36,0.45)] transition cursor-pointer">
+        🚀 ورود به میز آنلاین
       </button>
+      <div id="invite-link-sub" class="text-[11px] text-emerald-100/90">می‌تونی پایین اسم و عکست رو عوض کنی و بعد روی دکمه زرد بالا بزنی</div>
     </div>
 
     <!-- Host Offline / Reclaim Room Banner (shown only if host doesn't answer after 14s, never splits silently!) -->
@@ -661,10 +669,10 @@
       </div>
     </div>
 
-    <div class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-4 sm:my-auto">
+    <div id="lobby-main-grid" class="w-full max-w-xl flex flex-col gap-3.5 sm:my-auto">
 
-      <!-- Left Card: Player Account & Profile -->
-      <section class="lg:col-span-5 bg-black/50 backdrop-blur-xl border border-amber-500/25 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col justify-between gap-4">
+      <!-- Compact Main Card: Profile + Smart Join + Create Toggle -->
+      <section class="bg-black/55 backdrop-blur-xl border border-amber-500/25 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-4">
         <div>
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-base font-extrabold text-amber-300 flex items-center gap-2">
@@ -695,28 +703,27 @@
           </div>
         </div>
 
-        <!-- Join Online Room Box -->
+        <!-- Smart Join Online Room Box -->
         <div class="pt-3 border-t border-white/10">
-          <h3 class="text-sm font-bold text-white mb-2 flex items-center gap-1.5">
-            <span>🔗</span> ورود به میز دوستت با لینک دعوت
-          </h3>
           <div class="flex gap-1.5">
-            <input id="join-room-input" type="text" placeholder="لینک دعوت یا کد میز..." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 focus:border-emerald-400 focus:outline-none text-xs sm:text-sm text-center text-amber-200" />
-            <button id="btn-paste-join" type="button" class="px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 active:scale-95 text-amber-200 font-extrabold text-xs shadow transition cursor-pointer shrink-0" title="چسباندن لینک از کلیپ‌بورد و ورود سریع">
+            <input id="join-room-input" type="text" placeholder="کد اتاق، لینک دعوت یا متن واتساپ رو اینجا بذار..." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 focus:border-amber-400 focus:outline-none text-xs sm:text-sm text-center text-amber-200" />
+            <button id="btn-paste-join" type="button" class="px-3 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 active:scale-95 text-amber-200 font-extrabold text-xs shadow transition cursor-pointer shrink-0" title="پیست هوشمند و ورود سریع">
               📋
             </button>
             <button id="btn-join-online" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-extrabold text-sm shadow-lg transition cursor-pointer shrink-0">
-              ورود به میز
+              ورود
             </button>
           </div>
-          <p class="text-[11px] text-gray-400 mt-2 leading-relaxed">
-            میزبان پس از ساخت میز لینک دعوت را می‌فرستد؛ دوستان با زدن روی همان لینک مستقیم وارد میز می‌شوند.
-          </p>
         </div>
+
+        <!-- Minimal Create New Game Toggle Button -->
+        <button id="btn-toggle-create-panel" type="button" class="w-full py-3 px-4 rounded-xl bg-white/8 hover:bg-white/15 border border-amber-400/40 text-amber-200 font-extrabold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+          <span>➕</span><span>ساخت بازی جدید (آنلاین یا با ربات)</span>
+        </button>
       </section>
 
-      <!-- Right Card: Create Table Settings -->
-      <section class="lg:col-span-7 bg-black/50 backdrop-blur-xl border border-amber-500/25 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col justify-between gap-4">
+      <!-- Collapsible Card: Create Table Settings (opens only when user clicks ساخت بازی جدید) -->
+      <section id="create-table-panel" class="hidden bg-black/55 backdrop-blur-xl border border-amber-500/25 rounded-2xl p-4 sm:p-5 shadow-2xl flex-col justify-between gap-4">
         <div>
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-base font-extrabold text-amber-300 flex items-center gap-2">
@@ -983,16 +990,25 @@
           </div>
         </div>
 
-        <!-- Post-hand / Rebuy / Rematch / Fast-Forward Bar -->
+        <!-- Post-hand / Show / Rebuy / Decline / Rematch / Fast-Forward Bar -->
         <div id="post-hand-controls" class="hidden w-full sm:w-auto flex-wrap items-center justify-center gap-2">
+          <button id="btn-show-cards" type="button" class="hidden px-4 py-2.5 rounded-xl bg-gradient-to-l from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg cursor-pointer transition">
+            👁 نشون بده (Show)
+          </button>
           <button id="btn-deal-next" type="button" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-l from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-black font-black text-sm shadow-lg cursor-pointer transition">
             🃏 بریم دست بعدی
           </button>
           <button id="btn-rebuy" type="button" class="hidden px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg cursor-pointer transition">
             💰 شارژ مجدد چیپ
           </button>
+          <button id="btn-decline-rebuy" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 border border-white/15 text-gray-100 font-bold text-xs shadow-lg cursor-pointer transition">
+            👀 انصراف (تماشاگر شو)
+          </button>
           <button id="btn-rematch-table" type="button" class="hidden px-4 py-2.5 rounded-xl bg-gradient-to-l from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg cursor-pointer transition">
-            🔄 شروع دور جدید (همین میز)
+            🔄 شروع سریع (همین تنظیمات)
+          </button>
+          <button id="btn-rematch-settings" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 font-black text-xs shadow-lg cursor-pointer transition">
+            ⚙️ با تنظیمات جدید
           </button>
           <button id="btn-fast-forward" type="button" class="hidden px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs shadow-lg cursor-pointer transition">
             ⚡ رد کردن سریع ربات‌ها
@@ -1002,6 +1018,73 @@
       </div>
     </section>
   </main>
+
+  <!-- ==================== REMATCH WITH NEW SETTINGS MODAL ==================== -->
+  <div id="rematch-settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-amber-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-amber-300">⚙️ دور جدید با تنظیمات جدید (همین میز)</h3>
+        <button id="close-rematch-settings" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 text-sm cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <div class="bg-white/5 border border-white/10 rounded-xl p-2.5">
+          <label class="block text-gray-300 font-bold mb-1">💰 چیپ شروع</label>
+          <select id="rm-starting-chips" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/20 text-amber-300 font-bold">
+            <option value="1000">1,000</option>
+            <option value="2500">2,500</option>
+            <option value="5000">5,000</option>
+            <option value="10000">10,000</option>
+            <option value="25000">25,000</option>
+            <option value="50000">50,000</option>
+          </select>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-2.5">
+          <label class="block text-gray-300 font-bold mb-1">🎯 بیگ بلایند اولیه</label>
+          <select id="rm-min-bet" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/20 text-emerald-300 font-bold">
+            <option value="20">20 (10/20)</option>
+            <option value="50">50 (25/50)</option>
+            <option value="100">100 (50/100)</option>
+            <option value="200">200 (100/200)</option>
+            <option value="500">500 (250/500)</option>
+            <option value="1000">1,000 (500/1000)</option>
+          </select>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-2.5">
+          <label class="block text-gray-300 font-bold mb-1">🪑 ظرفیت میز</label>
+          <select id="rm-max-seats" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/20 text-white font-bold">
+            <option value="4">۴ نفر</option>
+            <option value="6">۶ نفر</option>
+            <option value="8">۸ نفر</option>
+          </select>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-2.5">
+          <label class="block text-gray-300 font-bold mb-1">♻️ سقف ریبای</label>
+          <select id="rm-max-rebuys" class="w-full px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/20 text-amber-300 font-bold">
+            <option value="0">بدون (0)</option>
+            <option value="1">۱ بار</option>
+            <option value="2">۲ بار</option>
+            <option value="3">۳ بار</option>
+            <option value="5">۵ بار</option>
+            <option value="-1">نامحدود</option>
+          </select>
+        </div>
+        <div class="bg-white/5 border border-white/10 rounded-xl p-2.5 col-span-2 flex items-center justify-between gap-2">
+          <label class="text-gray-300 font-bold">📈 ۲ برابر شدن بلایند</label>
+          <div class="flex items-center gap-1.5">
+            <select id="rm-double-mode" class="px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/20 text-amber-200 font-bold">
+              <option value="hands">بر اساس دست</option>
+              <option value="time">بر اساس دقیقه</option>
+              <option value="never">ثابت</option>
+            </select>
+            <input id="rm-double-val" type="number" min="2" max="30" value="5" class="w-14 px-2 py-1.5 rounded-lg bg-zinc-950 border border-white/20 text-center text-white font-bold" />
+          </div>
+        </div>
+      </div>
+      <button id="btn-confirm-rematch-settings" type="button" class="mt-4 w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-sm shadow-lg cursor-pointer transition">
+        🚀 شروع دور جدید روی همین میز
+      </button>
+    </div>
+  </div>
 
   <!-- ==================== INSTALL / FREE HOSTING MODAL ==================== -->
   <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1067,9 +1150,14 @@
           <div class="text-xs text-amber-200 font-bold">قهرمان نهایی میز RezPoker</div>
           <div id="champion-name" class="text-lg sm:text-xl font-black text-white mt-0.5">---</div>
           <div id="champion-chips" class="text-xs font-bold text-amber-300 mt-0.5" dir="rtl">0</div>
-          <button id="btn-champion-rematch" type="button" class="mt-3 px-4 py-2 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs shadow-lg cursor-pointer transition">
-            🔄 شروع دور جدید با همین میز و دوستان (بدون لینک جدید)
-          </button>
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <button id="btn-champion-rematch" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-xs shadow-lg cursor-pointer transition">
+              🔄 شروع سریع (همین تنظیمات)
+            </button>
+            <button id="btn-champion-rematch-settings" type="button" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-amber-300/50 text-amber-200 font-black text-xs shadow-lg cursor-pointer transition">
+              ⚙️ با تنظیمات جدید
+            </button>
+          </div>
         </div>
 
         <!-- Fun Graphic Awards Strip -->
@@ -1190,25 +1278,58 @@
       noise.start(now);
       noise.stop(now + dur + 0.01);
     }
-    // Clay poker chip clink
+    // Realistic clay/ceramic casino poker chip clack & stack cascade
     playChip(count = 2) {
       const ctx = this.ensure();
       if (!ctx) return;
-      for (let c = 0; c < count; c++) {
-        const now = ctx.currentTime + c * 0.055;
-        const freqs = [2450 + Math.random() * 220, 4120 + Math.random() * 350, 6200];
-        freqs.forEach((f, idx) => {
+      const clicks = Math.max(2, Math.min(5, count + 1));
+      let offset = 0;
+      for (let c = 0; c < clicks; c++) {
+        const now = ctx.currentTime + offset;
+        offset += 0.036 + Math.random() * 0.028;
+
+        // 1) Crisp ceramic impact transient (short bandpass-filtered noise burst)
+        const dur = 0.022;
+        const bufLen = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.22));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(3600 + Math.random() * 1400, now);
+        bp.Q.setValueAtTime(4.2, now);
+
+        const nGain = ctx.createGain();
+        const vel = 0.42 * (1 - c * 0.12);
+        nGain.gain.setValueAtTime(vel, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + dur + 0.005);
+
+        // 2) Short damped clay-body ring (inharmonic pair, very tight 32ms decay)
+        const baseF = 2550 + Math.random() * 420;
+        [baseF, baseF * 1.79].forEach((f, idx) => {
           const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = idx === 0 ? 'triangle' : 'sine';
+          const g = ctx.createGain();
+          osc.type = 'sine';
           osc.frequency.setValueAtTime(f, now);
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(idx === 0 ? 0.14 : 0.06, now + 0.004);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.94, now + 0.032);
+          g.gain.setValueAtTime(0.0005, now);
+          g.gain.linearRampToValueAtTime((idx === 0 ? 0.11 : 0.055) * (1 - c * 0.1), now + 0.0015);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + 0.036);
+          osc.connect(g);
+          g.connect(ctx.destination);
           osc.start(now);
-          osc.stop(now + 0.085);
+          osc.stop(now + 0.04);
         });
       }
     }
@@ -2893,7 +3014,10 @@
       ws.wins++;
       if (gameState.pot > ws.biggestPot) ws.biggestPot = gameState.pot;
       gameState.winnerIds = [winner.id];
-      gameState.statusText = `🏆 دس خوش کاکو! ${winner.name} پات ${gameState.pot.toLocaleString()} رو زد به جیب!`;
+      gameState.winByFold = true;
+      gameState.showWinnerCards = false;
+      gameState.showCardsDeadline = Date.now() + 5500;
+      gameState.statusText = `🏆 دس خوش کاکو! ${winner.name} پات ${gameState.pot.toLocaleString()} رو بدون شو کردن زد به جیب!`;
       gameState.phase = 'SHOWDOWN';
       setTurnTo(-1);
       animateChipsFlight(-1, false, gameState.pot, winner.seatIndex);
@@ -3016,7 +3140,11 @@
         const ev = evalMap.get(p.id);
         if (ev.score > maxScore) maxScore = ev.score;
       }
-      const sliceWinners = eligibleContenders.filter(p => evalMap.get(p.id).score === maxScore);
+      const maxS = gameState.config.maxSeats || 8;
+      const distDealer = (s) => ((s - gameState.dealerSeat - 1) % maxS + maxS) % maxS;
+      const sliceWinners = eligibleContenders
+        .filter(p => evalMap.get(p.id).score === maxScore)
+        .sort((a, b) => distDealer(a.seatIndex) - distDealer(b.seatIndex));
       const share = Math.floor(slicePot / sliceWinners.length);
       let rem = slicePot - share * sliceWinners.length;
 
@@ -3135,12 +3263,30 @@
   function ensureNextHandCountdownTicker() {
     if (nextHandCountdownInterval) clearInterval(nextHandCountdownInterval);
     nextHandCountdownInterval = setInterval(() => {
-      if (!gameState || gameState.phase !== 'SHOWDOWN' || !gameState.nextHandDeadline) {
+      const hasAnyTimer = !!(gameState && gameState.phase === 'SHOWDOWN' && (gameState.nextHandDeadline || gameState.showCardsDeadline || gameState.rebuyDeadline));
+      if (!hasAnyTimer) {
         clearInterval(nextHandCountdownInterval);
         nextHandCountdownInterval = null;
         return;
       }
       updateNextHandButtonUI();
+      const me = gameState.players.find(p => p.id === userProfile.id);
+      const btnShow = document.getElementById('btn-show-cards');
+      if (btnShow && gameState.winByFold && !gameState.showWinnerCards && me && Array.isArray(gameState.winnerIds) && gameState.winnerIds.includes(me.id)) {
+        const left = gameState.showCardsDeadline ? Math.max(0, Math.ceil((gameState.showCardsDeadline - Date.now()) / 1000)) : 0;
+        if (left > 0) {
+          btnShow.textContent = `👁 نشون بده (${left}s)`;
+        } else {
+          btnShow.classList.add('hidden');
+        }
+      }
+      const btnRebuy = document.getElementById('btn-rebuy');
+      if (btnRebuy && !btnRebuy.classList.contains('hidden') && gameState.rebuyDeadline) {
+        const rbSecs = Math.max(0, Math.ceil((gameState.rebuyDeadline - Date.now()) / 1000));
+        const maxR = gameState.config.maxRebuys ?? 1;
+        const usedR = me ? (me.rebuysUsed || 0) : 0;
+        btnRebuy.textContent = maxR === -1 ? `💰 ریبای بزن کاکو (${rbSecs}s)` : `💰 ریبای (${maxR - usedR} تا مونده) (${rbSecs}s)`;
+      }
     }, 500);
   }
 
@@ -3167,7 +3313,7 @@
     }
   }
 
-  function scheduleAutoNextHand(delayMs = 10000) {
+  function scheduleAutoNextHand(delayMs = 15000) {
     if (nextHandTimeout) clearTimeout(nextHandTimeout);
     fastForwardBots = false;
     if (checkTournamentOver()) return;
@@ -4176,35 +4322,43 @@
   function extractRoomInfo(rawInput) {
     const raw = (rawInput || '').trim();
     let code = '';
+    let hostName = '';
     let brokerIdx = 'auto';
-    if (!raw) return { code, brokerIdx };
+    if (!raw) return { code, hostName, brokerIdx };
     try {
-      if (raw.includes('http://') || raw.includes('https://') || raw.includes('?room=')) {
-        const u = new URL(raw.startsWith('http') ? raw : 'https://example.com/' + raw);
+      // Smartly find URL anywhere inside a pasted WhatsApp message or direct URL
+      const urlMatch = raw.match(/https?:\/\/[^\s]+/i);
+      const target = urlMatch ? urlMatch[0] : (raw.includes('?room=') ? 'https://example.com/' + raw.slice(raw.indexOf('?room=')) : '');
+      if (target) {
+        const u = new URL(target);
         const param = u.searchParams.get('room');
-        const b = u.searchParams.get('b');
+        const h = u.searchParams.get('h');
         if (param) code = param.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (b === 'auto' || b === 'bridge' || b === null) {
-          brokerIdx = 'auto';
-        } else if (!isNaN(Number(b))) {
-          brokerIdx = Math.max(0, Math.min(NET_TRANSPORTS.length - 1, Number(b)));
-        }
-        return { code, brokerIdx };
+        if (h) hostName = h.trim().slice(0, 24);
+        if (code.length >= 4) return { code, hostName, brokerIdx };
       }
+      // Or extract a 5-8 char uppercase room code inside text
+      const codeMatch = raw.match(/\b([A-Z0-9]{5,8})\b/);
+      if (codeMatch) return { code: codeMatch[1].toUpperCase(), hostName, brokerIdx };
     } catch (e) {}
-    return { code: raw.toUpperCase().replace(/[^A-Z0-9]/g, ''), brokerIdx: 'auto' };
+    return { code: raw.toUpperCase().replace(/[^A-Z0-9]/g, ''), hostName, brokerIdx: 'auto' };
   }
 
   function getInviteLink() {
-    const bParam = isHostBridge ? 'auto' : String(activeBrokerIdx);
+    const hostPl = (gameState && Array.isArray(gameState.players))
+      ? gameState.players.find(p => p.id === gameState.hostId)
+      : null;
+    const hostName = (hostPl && hostPl.name) ? hostPl.name : (userProfile.name || '');
     try {
       const u = new URL(window.location.href);
       u.searchParams.set('room', roomCode);
-      u.searchParams.set('b', bParam);
+      if (hostName) u.searchParams.set('h', hostName);
+      u.searchParams.delete('b');
       u.searchParams.delete('e');
       return u.toString();
     } catch (e) {
-      return `${window.location.origin || ''}${window.location.pathname || ''}?room=${roomCode}&b=${bParam}`;
+      const hQ = hostName ? `&h=${encodeURIComponent(hostName)}` : '';
+      return `${window.location.origin || ''}${window.location.pathname || ''}?room=${roomCode}${hQ}`;
     }
   }
 
@@ -4884,7 +5038,7 @@
       statusBanner.innerHTML = bottomLine
         ? `<div class="leading-snug">${topLine}</div><div class="text-[11px] sm:text-xs font-extrabold text-amber-300 mt-0.5 leading-snug">${bottomLine}</div>`
         : `<div class="leading-snug">${topLine}</div>`;
-      if (gameState.nextHandDeadline && !nextHandCountdownInterval) ensureNextHandCountdownTicker();
+      if ((gameState.nextHandDeadline || gameState.showCardsDeadline || gameState.rebuyDeadline) && !nextHandCountdownInterval) ensureNextHandCountdownTicker();
     } else {
       statusBanner.textContent = gameState.statusText;
       statusBanner.className = 'z-30 mt-2 px-3.5 py-1.5 rounded-2xl bg-black/60 border border-white/15 text-xs sm:text-sm font-bold text-emerald-200 text-center max-w-[94%] sm:max-w-[84%] whitespace-normal break-words leading-snug shadow-md transition-all';
@@ -4915,10 +5069,68 @@
 
     // Rotate seat coordinates so local player is always at visual index 0 (bottom center)
     const me = gameState.players.find(p => p.id === userProfile.id);
+    const isSpectator = !me;
+    const isRoomHost = (netMode !== 'client' || gameState.hostId === userProfile.id);
+
+    // Update Stand-Up button, Room Code pill, and Spectator counter in HUD
+    const standBtn = document.getElementById('btn-stand-up');
+    if (standBtn) {
+      standBtn.classList.toggle('hidden', netMode === 'offline' || isSpectator);
+      if (me && me.pendingStandUp) {
+        standBtn.textContent = '⏳ بلند شدن...';
+        standBtn.disabled = true;
+      } else {
+        standBtn.textContent = '🧍 بلند شدن';
+        standBtn.disabled = false;
+      }
+    }
+    const hudCode = document.getElementById('hud-room-code');
+    if (hudCode) {
+      if (netMode !== 'offline' && roomCode) {
+        hudCode.textContent = `#${roomCode}`;
+        hudCode.classList.remove('hidden');
+      } else {
+        hudCode.classList.add('hidden');
+      }
+    }
+    const hudSpec = document.getElementById('hud-spectators');
+    const specCount = Array.isArray(gameState.spectators) ? gameState.spectators.length : 0;
+    if (hudSpec) {
+      if (specCount > 0) {
+        hudSpec.textContent = `👀 ${specCount}`;
+        hudSpec.classList.remove('hidden');
+      } else {
+        hudSpec.classList.add('hidden');
+      }
+    }
+
     const mySeatIdx = me ? me.seatIndex : 0;
     const maxSeats = gameState.config.maxSeats;
     const coords = getSeatCoords(maxSeats);
     const seatsLayer = document.getElementById('seats-layer');
+
+    const getActionPillStyle = (pl, isElim, isFold) => {
+      const t = pl.actionType || '';
+      const raw = String(pl.lastAction || '');
+      if (pl.allIn || t === 'allin' || raw.includes('آل-این')) {
+        return 'bg-gradient-to-l from-rose-600 to-red-700 text-amber-100 border-amber-300 font-black shadow-[0_0_10px_rgba(244,63,94,0.65)]';
+      }
+      if (t === 'raise' || t === 'bet' || raw.startsWith('ریز') || raw.startsWith('بت')) {
+        return 'bg-amber-400/95 text-black border-amber-200 font-black shadow-md';
+      }
+      if (t === 'call' || raw.startsWith('کال')) {
+        return 'bg-sky-600/95 text-white border-sky-300/80 font-extrabold shadow-md';
+      }
+      if (t === 'check' || raw.startsWith('چک')) {
+        return 'bg-emerald-600/95 text-white border-emerald-300/80 font-extrabold shadow-md';
+      }
+      if (t === 'sb' || t === 'bb' || raw.includes('بلایند')) {
+        return 'bg-indigo-900/90 text-indigo-200 border-indigo-400/45 font-bold';
+      }
+      if (isElim) return 'bg-red-950/90 text-red-300 border-red-500/50 font-bold';
+      if (isFold || t === 'fold' || raw.includes('فولد')) return 'bg-zinc-800/90 text-gray-300 border-white/15 font-bold';
+      return 'bg-emerald-950/90 text-emerald-200 border-emerald-500/35 font-bold';
+    };
 
     let seatsHtml = '';
     for (let visualIdx = 0; visualIdx < maxSeats; visualIdx++) {
@@ -4927,13 +5139,24 @@
       const pl = gameState.players.find(p => p.seatIndex === actualSeat);
 
       if (!pl) {
-        seatsHtml += `
-          <div class="seat-node" style="left:${pos.x}%; top:${pos.y}%;">
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-dashed border-amber-400/25 bg-black/35 flex items-center justify-center text-[10px] text-gray-400">
-              صندلی خالی
+        if (isSpectator && netMode === 'client') {
+          seatsHtml += `
+            <div class="seat-node" style="left:${pos.x}%; top:${pos.y}%;">
+              <button type="button" data-sit-seat="${actualSeat}" class="sit-seat-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-dashed border-amber-400/80 bg-emerald-950/80 hover:bg-amber-400 hover:text-black text-amber-200 flex flex-col items-center justify-center text-[10px] sm:text-xs font-black shadow-lg transition cursor-pointer active:scale-95">
+                <span class="text-sm leading-none">+</span>
+                <span>نشستن</span>
+              </button>
             </div>
-          </div>
-        `;
+          `;
+        } else {
+          seatsHtml += `
+            <div class="seat-node" style="left:${pos.x}%; top:${pos.y}%;">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-dashed border-amber-400/25 bg-black/35 flex items-center justify-center text-[10px] text-gray-400">
+                صندلی خالی
+              </div>
+            </div>
+          `;
+        }
         continue;
       }
 
@@ -4942,10 +5165,11 @@
       const isDealer = gameState.dealerSeat === pl.seatIndex;
       const isWinner = gameState.winnerIds.includes(pl.id);
 
-      // Cards for this seat (skip large duplicate for Me since dock shows them, show small peeking cards)
+      // Cards for this seat (respect fold-win muck: keep hidden unless winner chose Show)
       let cardsHtml = '';
       if (!pl.folded && (pl.holeCards.length === 2 || pl.hasCards)) {
-        const showFace = isMe || (gameState.phase === 'SHOWDOWN' && pl.holeCards.length === 2);
+        const allowShowdownReveal = gameState.phase === 'SHOWDOWN' && (!gameState.winByFold || gameState.showWinnerCards);
+        const showFace = isMe || (allowShowdownReveal && pl.holeCards.length === 2);
         const c0 = showFace ? pl.holeCards[0] : null;
         const c1 = showFace ? pl.holeCards[1] : null;
         cardsHtml = `
@@ -4967,15 +5191,13 @@
       const isFoldedOnly = !!(pl.folded && !isEliminated && !pl.disconnected);
       const isDisconnectedOut = !!pl.disconnected;
 
-      const actionTagClass = pl.allIn
-        ? 'bg-red-700/95 text-yellow-200 border-amber-400 font-black'
-        : (isEliminated
-            ? 'bg-red-950/85 text-red-300 border-red-500/45 font-bold'
-            : (isFoldedOnly
-                ? 'bg-zinc-900/90 text-gray-300 border-white/15'
-                : 'bg-emerald-950/90 text-emerald-200 border-emerald-500/30'));
+      const actionTagClass = getActionPillStyle(pl, isEliminated, isFoldedOnly);
       const actionTag = pl.lastAction ? `
-        <div class="text-[9px] sm:text-[10px] px-1.5 py-0.2 rounded ${actionTagClass} border truncate max-w-[96px]">${pl.lastAction}</div>
+        <div class="mb-0.5 text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full ${actionTagClass} border whitespace-nowrap max-w-[104px] truncate leading-none">${escapeHtmlSafe(pl.lastAction)}</div>
+      ` : '';
+
+      const kickBotBtn = (pl.isBot && isRoomHost && !pl.pendingKick) ? `
+        <button type="button" data-kick-bot="${pl.id}" class="kick-bot-btn absolute -top-2 -right-1.5 w-5 h-5 rounded-full bg-red-600/95 hover:bg-red-500 text-white text-[10px] font-black flex items-center justify-center shadow border border-white/30 z-30 cursor-pointer" title="حذف ربات از میز">✕</button>
       ` : '';
 
       const ringClass = isWinner
@@ -4989,10 +5211,10 @@
                     : (isFoldedOnly ? 'border border-white/15' : 'border border-white/20'))));
 
       const isShowdownSpot = (gameState.phase === 'SHOWDOWN' && Array.isArray(gameState.winnerIds) && gameState.winnerIds.length > 0);
-      // Keep outer node free of grayscale so the online/offline dot stays vivid green/red!
+      // Clean dimming without blur so pot & stacks remain crystal clear!
       const nodeSpotClass = isWinner
         ? 'z-30 brightness-110'
-        : (isShowdownSpot ? 'opacity-50 brightness-60 blur-[1.5px]' : '');
+        : (isShowdownSpot ? 'opacity-55 brightness-75' : '');
 
       const avatarDimClass = isEliminated || isDisconnectedOut
         ? 'opacity-40 grayscale'
@@ -5000,7 +5222,6 @@
       const nameDimClass = isEliminated || isDisconnectedOut
         ? 'opacity-45 grayscale'
         : (isFoldedOnly ? 'opacity-70' : '');
-      // Keep chips bright gold/yellow for folded players so Folded vs Eliminated is instant at a glance!
       const chipsClass = isEliminated || isDisconnectedOut
         ? 'text-gray-500 opacity-55'
         : 'text-amber-300';
@@ -5015,8 +5236,10 @@
 
       seatsHtml += `
         <div class="seat-node flex flex-col items-center ${nodeSpotClass}" style="left:${pos.x}%; top:${pos.y}%;">
+          ${actionTag}
           <div class="${cardWrapDimClass}">${!isMe ? cardsHtml : ''}</div>
           <div class="relative flex flex-col bg-zinc-950/92 backdrop-blur-md rounded-xl sm:rounded-2xl px-1.5 py-1 shadow-xl ${ringClass} w-[62px] sm:w-auto sm:min-w-[116px]">
+            ${kickBotBtn}
             <div class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5">
               <div class="relative shrink-0">
                 <img src="${pl.avatar}" alt="${pl.name}" class="w-7 h-7 sm:w-10 sm:h-10 rounded-full object-cover border ${isEliminated ? 'border-red-500/50' : 'border-amber-400/60'} bg-emerald-950 ${avatarDimClass}" />
@@ -5031,7 +5254,6 @@
             ${isDealer ? `<div class="dealer-btn absolute -top-2 -left-1 !w-5 !h-5 !text-[10px] ${avatarDimClass}">D</div>` : ''}
           </div>
           <div class="flex flex-col items-center gap-0.5 mt-0.5">
-            ${actionTag}
             ${betBadge}
           </div>
         </div>
@@ -5100,6 +5322,11 @@
       if (oddsWrap) oddsWrap.classList.add('hidden');
       dockCards.innerHTML = `<div class="text-xs text-amber-300 font-bold px-2">چیپت تموم شد کاکو</div>`;
       handStrengthEl.textContent = 'ریبای بزن یا منتظر دست بعد بمون...';
+    } else if (!me) {
+      const oddsWrap = document.getElementById('win-odds-wrap');
+      if (oddsWrap) oddsWrap.classList.add('hidden');
+      dockCards.innerHTML = `<div class="text-xs text-sky-300 font-extrabold px-2">👀 حالت تماشاگر</div>`;
+      handStrengthEl.textContent = 'روی هر صندلی خالی بزن تا بشینی سر میز!';
     } else {
       const oddsWrap = document.getElementById('win-odds-wrap');
       if (oddsWrap) oddsWrap.classList.add('hidden');
@@ -5128,19 +5355,37 @@
       const showDealNext = (gameState.phase === 'SHOWDOWN' && eligibleCount >= 2);
       btnDealNext.classList.toggle('hidden', !showDealNext);
       if (showDealNext) updateNextHandButtonUI();
+      // Optional 5s Show Cards button for fold-winner only
+      const btnShowCards = document.getElementById('btn-show-cards');
+      if (btnShowCards) {
+        const showLeft = gameState.showCardsDeadline ? Math.max(0, Math.ceil((gameState.showCardsDeadline - Date.now()) / 1000)) : 0;
+        const canShow = !!(me && gameState.phase === 'SHOWDOWN' && gameState.winByFold && !gameState.showWinnerCards && Array.isArray(gameState.winnerIds) && gameState.winnerIds.includes(me.id) && showLeft > 0);
+        btnShowCards.classList.toggle('hidden', !canShow);
+        if (canShow) btnShowCards.textContent = `👁 نشون بده (${showLeft}s)`;
+      }
+
       const maxR = gameState.config.maxRebuys ?? 1;
       const usedR = me ? (me.rebuysUsed || 0) : 0;
-      const canRebuy = !!(me && me.chips <= 0 && !isMeAllInLive && (isShowdownOrWait || bustedMidHand) && (maxR === -1 || usedR < maxR));
+      const canRebuy = !!(me && !me.rebuyDeclined && me.chips <= 0 && !isMeAllInLive && (isShowdownOrWait || bustedMidHand) && (maxR === -1 || usedR < maxR));
       btnRebuy.classList.toggle('hidden', !canRebuy);
-      if (canRebuy) {
-        btnRebuy.textContent = maxR === -1
-          ? '💰 ریبای بزن کاکو (نامحدود)'
-          : `💰 ریبای بزن کاکو (${maxR - usedR} تا مونده)`;
+      const btnDeclineRebuy = document.getElementById('btn-decline-rebuy');
+      if (btnDeclineRebuy) {
+        btnDeclineRebuy.classList.toggle('hidden', !(canRebuy && netMode === 'client'));
       }
+      if (canRebuy) {
+        const rbSecs = gameState.rebuyDeadline ? Math.max(0, Math.ceil((gameState.rebuyDeadline - Date.now()) / 1000)) : 0;
+        const rbTag = rbSecs > 0 ? ` (${rbSecs}s)` : '';
+        btnRebuy.textContent = maxR === -1
+          ? `💰 ریبای بزن کاکو${rbTag}`
+          : `💰 ریبای (${maxR - usedR} تا مونده)${rbTag}`;
+      }
+      const btnRematchSettings = document.getElementById('btn-rematch-settings');
       if (btnRematch) {
-        const canAnyoneRebuy = gameState.players.some(p => !p.isBot && p.chips <= 0 && (maxR === -1 || (p.rebuysUsed || 0) < maxR));
-        const showRematch = ((netMode !== 'client' || gameState.hostId === userProfile.id) && (gameState.phase === 'SHOWDOWN' || gameState.phase === 'WAITING') && eligibleCount === 1 && !canAnyoneRebuy && gameState.handNumber > 0);
+        const canAnyoneRebuy = gameState.players.some(p => !p.isBot && !p.rebuyDeclined && p.chips <= 0 && (maxR === -1 || (p.rebuysUsed || 0) < maxR));
+        const isFinished = !!gameState.tournamentFinished || (eligibleCount === 1 && !canAnyoneRebuy && gameState.handNumber > 0);
+        const showRematch = ((netMode !== 'client' || gameState.hostId === userProfile.id) && (gameState.phase === 'SHOWDOWN' || gameState.phase === 'WAITING') && isFinished);
         btnRematch.classList.toggle('hidden', !showRematch);
+        if (btnRematchSettings) btnRematchSettings.classList.toggle('hidden', !showRematch);
       }
       if (btnFastFwd) {
         btnFastFwd.classList.toggle('hidden', !showFastFwd);
@@ -5156,13 +5401,21 @@
       const btnRaise = document.getElementById('btn-raise-toggle');
       const sliderOpen = !raiseRow.classList.contains('hidden');
 
+      const checkBtnBase = 'py-2.5 px-2 sm:px-3.5 rounded-xl active:scale-95 text-white font-extrabold text-[11px] sm:text-xs whitespace-nowrap shadow-lg transition cursor-pointer ';
       if (me && isActiveInHand(me) && !me.allIn) {
         const toCall = Math.max(0, gameState.currentBet - me.bet);
         if (toCall === 0) {
           btnCheckCall.textContent = 'چک (رد بده)';
+          btnCheckCall.className = checkBtnBase + 'bg-gradient-to-b from-emerald-600 to-emerald-800 hover:from-emerald-500 hover:to-emerald-700';
         } else {
           const callAmt = Math.min(me.chips, toCall);
-          btnCheckCall.textContent = callAmt === me.chips ? `🔥 آل-این (${callAmt.toLocaleString()})` : `کال (${callAmt.toLocaleString()})`;
+          if (callAmt === me.chips) {
+            btnCheckCall.textContent = `🔥 آل-این (${callAmt.toLocaleString()})`;
+            btnCheckCall.className = checkBtnBase + 'bg-gradient-to-b from-rose-600 to-red-800 hover:from-rose-500 hover:to-red-700 ring-1 ring-amber-400/75';
+          } else {
+            btnCheckCall.textContent = `کال (${callAmt.toLocaleString()})`;
+            btnCheckCall.className = checkBtnBase + 'bg-gradient-to-b from-sky-500 to-blue-700 hover:from-sky-400 hover:to-blue-600';
+          }
         }
         const canRaise = me.chips > toCall;
         const maxTotal = me.bet + me.chips;
@@ -5242,6 +5495,10 @@
     modeBadge.classList.remove('hidden');
     const codeBar = document.getElementById('room-code-bar');
 
+    if (typeof window._triggerFsCoachBubble === 'function') {
+      window._triggerFsCoachBubble();
+    }
+
     if (netMode === 'offline') {
       modeBadge.textContent = 'تست با ربات‌ها';
       codeBar.classList.add('hidden');
@@ -5294,6 +5551,15 @@
     document.getElementById('table-subbar').classList.add('hidden');
     document.getElementById('table-subbar').classList.remove('flex');
     document.getElementById('btn-leave-table').classList.add('hidden');
+    const stUp = document.getElementById('btn-stand-up');
+    if (stUp) stUp.classList.add('hidden');
+    const hCode = document.getElementById('hud-room-code');
+    if (hCode) hCode.classList.add('hidden');
+    const hSpec = document.getElementById('hud-spectators');
+    if (hSpec) hSpec.classList.add('hidden');
+    if (typeof window._hideFsCoachBubble === 'function') window._hideFsCoachBubble();
+    const rmMod = document.getElementById('rematch-settings-modal');
+    if (rmMod) rmMod.classList.add('hidden');
     document.getElementById('btn-stats-open').classList.add('hidden');
     const hb = document.getElementById('header-brand');
     if (hb) hb.classList.remove('hidden');
@@ -5319,19 +5585,27 @@
     const sorted = [...gameState.players].sort((a, b) => b.chips - a.chips || (ensurePlayerStats(b).wins - ensurePlayerStats(a).wins));
     const maxChips = Math.max(1, ...sorted.map(p => p.chips));
 
-    titleEl.innerHTML = isChampionFinale ? '<span>🏆</span> پایان تورنمنت و آمار نهایی' : '<span>📊</span> آمار لحظه‌ای میز';
-    subEl.textContent = isChampionFinale ? 'دس خوش به قهرمان میز!' : 'تپ روی پس‌زمینه برای بستن سریع';
+    const maxR = gameState.config.maxRebuys ?? 1;
+    const eligibleNow = gameState.players.filter(p => p.chips > 0).length;
+    const anyRebuyLeft = gameState.players.some(p => !p.isBot && !p.rebuyDeclined && p.chips <= 0 && (maxR === -1 || (p.rebuysUsed || 0) < maxR));
+    const autoFinale = isChampionFinale || !!gameState.tournamentFinished || (gameState.handNumber > 0 && eligibleNow === 1 && !anyRebuyLeft);
+
+    titleEl.innerHTML = autoFinale ? '<span>🏆</span> پایان تورنمنت و آمار نهایی' : '<span>📊</span> آمار لحظه‌ای میز';
+    subEl.textContent = autoFinale ? 'دس خوش به قهرمان میز!' : 'تپ روی پس‌زمینه برای بستن سریع';
     handsEl.textContent = `کل دست‌ها: ${gameState.handNumber}`;
 
-    if (isChampionFinale && sorted.length > 0) {
+    if (autoFinale && sorted.length > 0) {
       const champ = sorted[0];
       heroEl.classList.remove('hidden');
       heroEl.classList.add('flex');
       document.getElementById('champion-avatar').src = champ.avatar;
       document.getElementById('champion-name').textContent = champ.name;
       document.getElementById('champion-chips').innerHTML = `<bdi dir="ltr">${champ.chips.toLocaleString()}</bdi> چیپ · <bdi dir="ltr">${ensurePlayerStats(champ).wins}</bdi> برد`;
+      const hideForGuest = (netMode === 'client' && gameState.hostId !== userProfile.id);
       const cBtn = document.getElementById('btn-champion-rematch');
-      if (cBtn) cBtn.classList.toggle('hidden', netMode === 'client' && gameState.hostId !== userProfile.id);
+      if (cBtn) cBtn.classList.toggle('hidden', hideForGuest);
+      const cSetBtn = document.getElementById('btn-champion-rematch-settings');
+      if (cSetBtn) cSetBtn.classList.toggle('hidden', hideForGuest);
     } else {
       heroEl.classList.add('hidden');
       heroEl.classList.remove('flex');
@@ -5836,6 +6110,136 @@
         }
       }
     });
+    const btnShowCards = document.getElementById('btn-show-cards');
+    if (btnShowCards) {
+      btnShowCards.addEventListener('click', () => {
+        if (netMode === 'client') {
+          cfSend({ type: 'show_cards', playerId: userProfile.id });
+        } else if (gameState && gameState.winByFold) {
+          gameState.showWinnerCards = true;
+          gameState.showCardsDeadline = 0;
+          showToast('👁 کارت‌هات رو به میز نشون دادی!', 'info');
+          renderTable();
+        }
+      });
+    }
+    const btnDeclineRebuy = document.getElementById('btn-decline-rebuy');
+    if (btnDeclineRebuy) {
+      btnDeclineRebuy.addEventListener('click', () => {
+        if (netMode === 'client') {
+          cfSend({ type: 'decline_rebuy', playerId: userProfile.id });
+        }
+      });
+    }
+    const btnStandUp = document.getElementById('btn-stand-up');
+    if (btnStandUp) {
+      btnStandUp.addEventListener('click', () => {
+        if (netMode === 'client') {
+          cfSend({ type: 'stand_up', playerId: userProfile.id });
+        }
+      });
+    }
+    const hudRoomCodeBtn = document.getElementById('hud-room-code');
+    if (hudRoomCodeBtn) {
+      hudRoomCodeBtn.addEventListener('click', () => {
+        if (roomCode) copyTextSafe(roomCode);
+      });
+    }
+    // Delegated click handlers on seats layer for Kick Bot and Spectator Sit Down
+    const seatsLayerEl = document.getElementById('seats-layer');
+    if (seatsLayerEl) {
+      seatsLayerEl.addEventListener('click', (e) => {
+        const kickBtn = e.target.closest('.kick-bot-btn');
+        if (kickBtn) {
+          e.stopPropagation();
+          const botId = kickBtn.dataset.kickBot;
+          if (!botId) return;
+          if (netMode === 'client') {
+            cfSend({ type: 'kick_bot', playerId: userProfile.id, botId });
+          } else if (gameState) {
+            gameState.players = gameState.players.filter(p => p.id !== botId);
+            showToast('ربات از میز خارج شد.', 'info');
+            syncAndRender();
+          }
+          return;
+        }
+        const sitBtn = e.target.closest('.sit-seat-btn');
+        if (sitBtn) {
+          e.stopPropagation();
+          const seatIdx = Number(sitBtn.dataset.sitSeat);
+          if (netMode === 'client' && Number.isInteger(seatIdx)) {
+            cfSend({ type: 'sit_down', playerId: userProfile.id, seatIndex: seatIdx, profile: userProfile });
+          }
+        }
+      });
+    }
+
+    // Minimal lobby toggle for Create New Game panel
+    const toggleCreateBtn = document.getElementById('btn-toggle-create-panel');
+    const createPanel = document.getElementById('create-table-panel');
+    if (toggleCreateBtn && createPanel) {
+      toggleCreateBtn.addEventListener('click', () => {
+        const isHidden = createPanel.classList.contains('hidden');
+        createPanel.classList.toggle('hidden', !isHidden);
+        createPanel.classList.toggle('flex', isHidden);
+        toggleCreateBtn.innerHTML = isHidden
+          ? '<span>▲</span><span>بستن تنظیمات ساخت بازی</span>'
+          : '<span>➕</span><span>ساخت بازی جدید (آنلاین یا با ربات)</span>';
+        if (isHidden) {
+          setTimeout(() => createPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+        }
+      });
+    }
+
+    // Rematch with New Settings modal
+    const rmModal = document.getElementById('rematch-settings-modal');
+    function openRematchSettingsModal() {
+      if (!rmModal || !gameState) return;
+      const cfg = gameState.config || {};
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.value = String(val); };
+      setVal('rm-starting-chips', cfg.startingChips || 5000);
+      setVal('rm-min-bet', cfg.initialBigBlind || 100);
+      setVal('rm-max-seats', cfg.maxSeats || 8);
+      setVal('rm-max-rebuys', cfg.maxRebuys !== undefined ? cfg.maxRebuys : 1);
+      const dm = cfg.doubleMode === 'off' ? 'never' : (cfg.doubleMode === 'minutes' ? 'time' : (cfg.doubleMode || 'hands'));
+      setVal('rm-double-mode', dm);
+      setVal('rm-double-val', dm === 'time' ? (cfg.doubleMinutes || cfg.doubleInterval || 5) : (cfg.doubleHands || cfg.doubleInterval || 5));
+      document.getElementById('stats-modal').classList.add('hidden');
+      rmModal.classList.remove('hidden');
+    }
+    const btnRematchSettings = document.getElementById('btn-rematch-settings');
+    if (btnRematchSettings) btnRematchSettings.addEventListener('click', openRematchSettingsModal);
+    const btnChampRematchSettings = document.getElementById('btn-champion-rematch-settings');
+    if (btnChampRematchSettings) btnChampRematchSettings.addEventListener('click', openRematchSettingsModal);
+    const closeRmModal = document.getElementById('close-rematch-settings');
+    if (closeRmModal && rmModal) closeRmModal.addEventListener('click', () => rmModal.classList.add('hidden'));
+    const confirmRmBtn = document.getElementById('btn-confirm-rematch-settings');
+    if (confirmRmBtn) {
+      confirmRmBtn.addEventListener('click', () => {
+        const dm = document.getElementById('rm-double-mode').value;
+        const dv = Math.max(2, Number(document.getElementById('rm-double-val').value) || 5);
+        const newCfg = {
+          startingChips: Number(document.getElementById('rm-starting-chips').value) || 5000,
+          initialBigBlind: Number(document.getElementById('rm-min-bet').value) || 100,
+          maxSeats: Number(document.getElementById('rm-max-seats').value) || 8,
+          maxRebuys: Number(document.getElementById('rm-max-rebuys').value),
+          doubleMode: dm,
+          doubleHands: dv,
+          doubleMinutes: dv,
+          doubleInterval: dv,
+          showWinOdds: gameState ? gameState.config.showWinOdds : true,
+          allowReactions: gameState ? gameState.config.allowReactions : true
+        };
+        if (rmModal) rmModal.classList.add('hidden');
+        if (netMode === 'client') {
+          cfSend({ type: 'request_rematch', playerId: userProfile.id, config: newCfg });
+        } else if (gameState) {
+          gameState.config = { ...gameState.config, ...newCfg, doubleMode: dm === 'never' ? 'off' : (dm === 'time' ? 'minutes' : 'hands') };
+          restartSameTable();
+        }
+      });
+    }
+
     document.getElementById('btn-rematch-table').addEventListener('click', () => {
       if (netMode === 'client') {
         cfSend({ type: 'request_rematch', playerId: userProfile.id });
@@ -5864,7 +6268,7 @@
       });
     }
 
-    // Mobile Landscape / Horizontal Mode Toggle
+    // Mobile Landscape / Horizontal Mode Toggle (reliable return to Portrait on Android/iOS)
     const landscapeBtn = document.getElementById('btn-landscape');
     if (landscapeBtn) {
       let landscapeOn = false;
@@ -5873,8 +6277,10 @@
         if (landscapeOn) {
           let nativeLocked = false;
           try {
-            if (document.documentElement.requestFullscreen) {
-              await document.documentElement.requestFullscreen();
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (!fsEl) {
+              if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+              else if (document.documentElement.webkitRequestFullscreen) document.documentElement.webkitRequestFullscreen();
             }
             if (screen.orientation && screen.orientation.lock) {
               await screen.orientation.lock('landscape');
@@ -5889,13 +6295,27 @@
         } else {
           document.body.classList.remove('force-landscape');
           try {
-            if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
-            if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+            // Force portrait first while still in fullscreen so Android Chrome actually rotates back!
+            if (screen.orientation && screen.orientation.lock) {
+              try { await screen.orientation.lock('portrait-primary'); }
+              catch (e1) {
+                try { await screen.orientation.lock('portrait'); } catch (e2) {}
+              }
+              await new Promise(r => setTimeout(r, 120));
+            }
+            if (screen.orientation && screen.orientation.unlock) {
+              try { screen.orientation.unlock(); } catch (e3) {}
+            }
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (fsEl) {
+              if (document.exitFullscreen) await document.exitFullscreen();
+              else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
           } catch (e) {}
           landscapeBtn.classList.remove('bg-amber-500/30', 'border', 'border-amber-400/60');
           showToast('حالت عمودی بازیابی شد.', 'info');
         }
-        if (gameState) setTimeout(() => renderTable(), 120);
+        if (gameState) setTimeout(() => renderTable(), 200);
       });
 
       let orientTimer = null;
@@ -5911,15 +6331,33 @@
       window.addEventListener('resize', onViewportOrientChange);
     }
 
-    // Fullscreen toggle (hides Chrome top/bottom bars when opened from a link)
+    // Fullscreen toggle + 8-second flashing coachmark bubble when entering a room
     const fsBtn = document.getElementById('btn-fullscreen');
+    const fsBubble = document.getElementById('fs-coach-bubble');
+    let fsBubbleTimer = null;
+    window._hideFsCoachBubble = () => {
+      if (fsBubbleTimer) { clearTimeout(fsBubbleTimer); fsBubbleTimer = null; }
+      if (fsBubble) fsBubble.classList.add('hidden');
+      if (fsBtn) fsBtn.classList.remove('ring-2', 'ring-amber-400', 'animate-pulse');
+    };
+    window._triggerFsCoachBubble = () => {
+      if (!fsBtn || !fsBubble || fsBtn.classList.contains('hidden')) return;
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      window._hideFsCoachBubble();
+      fsBubble.classList.remove('hidden');
+      fsBtn.classList.add('ring-2', 'ring-amber-400', 'animate-pulse');
+      fsBubbleTimer = setTimeout(() => {
+        window._hideFsCoachBubble();
+      }, 8000);
+    };
     if (fsBtn) {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
       const canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
       if (isStandalone || !canFs) {
         fsBtn.classList.add('hidden');
       } else {
-        fsBtn.addEventListener('click', async () => {
+        const toggleFsAction = async () => {
+          window._hideFsCoachBubble();
           try {
             if (!document.fullscreenElement && !document.webkitFullscreenElement) {
               if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
@@ -5931,7 +6369,9 @@
               fsBtn.classList.remove('bg-amber-500/30', 'border', 'border-amber-400/60');
             }
           } catch (e) {}
-        });
+        };
+        fsBtn.addEventListener('click', toggleFsAction);
+        if (fsBubble) fsBubble.addEventListener('click', toggleFsAction);
       }
     }
 
@@ -5993,11 +6433,17 @@
       if (invitedRoom) {
         const parsedInvite = extractRoomInfo(window.location.href);
         if (parsedInvite.code.length >= 4) {
-          document.getElementById('join-room-input').value = window.location.href;
+          document.getElementById('join-room-input').value = parsedInvite.code;
           const banner = document.getElementById('invite-link-banner');
+          const joinBtn = document.getElementById('btn-join-invited');
+          if (joinBtn) {
+            joinBtn.textContent = parsedInvite.hostName
+              ? `🚀 ورود به میز #${parsedInvite.code} (متعلق به ${parsedInvite.hostName})`
+              : `🚀 ورود به میز #${parsedInvite.code}`;
+          }
           banner.classList.remove('hidden');
           banner.classList.add('flex');
-          document.getElementById('btn-join-invited').addEventListener('click', () => {
+          joinBtn.addEventListener('click', () => {
             sfx.ensure();
             joinOnlineRoom(window.location.href);
           });
