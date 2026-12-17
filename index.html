@@ -821,20 +821,13 @@
           </div>
         </div>
 
-        <!-- Network Server Mode (Multi-Bridge for Mixed Global/Iran/VPN Players) -->
-        <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <!-- Dedicated Cloudflare Server Status -->
+        <div class="bg-emerald-950/40 border border-emerald-400/35 rounded-xl p-3 flex items-center justify-between gap-2">
           <div>
-            <div class="text-xs text-gray-200 font-bold">🌐 پل اتصال جهانی (با و بدون VPN)</div>
-            <div class="text-[10px] text-gray-400">در حالت «پل چندسروره»، هر بازیکن از هر کشوری با سرورِ خودش به همین میز وصل میشه</div>
+            <div class="text-xs text-emerald-200 font-extrabold">⚡ سرور اختصاصی کلادفلر فعال است</div>
+            <div class="text-[10px] text-emerald-100/75">اتصال مستقیم و پایدار روی پورت ۴۴۳ برای ۸ بازیکن (ایران، کانادا و اسپانیا) بدون دو تکه شدن میز</div>
           </div>
-          <select id="cfg-net-server" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-emerald-400/40 text-xs font-bold text-emerald-300 focus:border-emerald-400 focus:outline-none">
-            <option value="bridge" selected>پل چندسروره هوشمند (پیشنهادی)</option>
-            <option value="1">فقط رله ۴۴۳ nos.lol (مناسب VPN)</option>
-            <option value="2">فقط رله ۴۴۳ damus.io (مناسب VPN)</option>
-            <option value="0">فقط EMQX (عالی برای بدون VPN)</option>
-            <option value="3">بکاپ HiveMQ</option>
-            <option value="4">بکاپ Mosquitto</option>
-          </select>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-black text-emerald-300 shrink-0">آنلاین ✓</span>
         </div>
 
         <!-- Action Buttons -->
@@ -1449,13 +1442,13 @@
   const PRESET_AVATARS = PRESET_AVATAR_CONFIGS.map(c => makeSvgAvatar(c.bg, c.accent, c.label));
 
   const BOT_PROFILES = [
-    { name: 'آرش', avatar: makeSvgAvatar('#1e3a8a', '#38bdf8', '🕶️') },
-    { name: 'سارا', avatar: makeSvgAvatar('#831843', '#f472b6', '👩‍💼') },
-    { name: 'کیان', avatar: makeSvgAvatar('#7c2d12', '#f59e0b', '🦁') },
-    { name: 'نگار', avatar: makeSvgAvatar('#4c1d95', '#a78bfa', '✨') },
-    { name: 'امیر', avatar: makeSvgAvatar('#064e3b', '#34d399', '🎩') },
-    { name: 'مهدی', avatar: makeSvgAvatar('#3f3f46', '#facc15', '🐺') },
-    { name: 'طناز', avatar: makeSvgAvatar('#701a75', '#e879f9', '💎') }
+    { name: 'غلومی', avatar: makeSvgAvatar('#1e3a8a', '#38bdf8', '🕶️') },
+    { name: 'شیخ احمد', avatar: makeSvgAvatar('#7c2d12', '#f59e0b', '🦊') },
+    { name: 'کهزادبات', avatar: makeSvgAvatar('#064e3b', '#34d399', '🎩') },
+    { name: 'فاطمه نثا', avatar: makeSvgAvatar('#4c1d95', '#a78bfa', '✨') },
+    { name: 'عزت خان', avatar: makeSvgAvatar('#831843', '#f472b6', '💎') },
+    { name: 'کلثوم', avatar: makeSvgAvatar('#3f3f46', '#facc15', '🐺') },
+    { name: 'حمزه گویی', avatar: makeSvgAvatar('#92400e', '#fbbf24', '🦁') }
   ];
 
   let userProfile = {
@@ -1517,12 +1510,12 @@
     'یه پِرِ دمِ دستی (One Pair)',
     'دو پِرِ خراااب (Two Pair)',
     'سِتِ سه‌تُ عامو (Three of a Kind)',
-    'استریتِ عینِ صفِ فالوده (Straight)',
-    'فلاشِ یه رنگِ بچه زِرِنگ (Flush)',
+    'استریتِ ردیفِ شیرازی (Straight)',
+    'رنگِ بچه زِرنگ (Flush)',
     'فول هاوسِ پُر و پِیمون (Full House)',
     'کارِه‌یِ چار تُ کاکویی (Four of a Kind)',
-    'استریت فلاشِ ریدیف (Straight Flush)',
-    'رویال فلاشِ بچه قصردشت (Royal Flush)'
+    'استریت فلاش ریدیف (Straight Flush)',
+    'رویال فلاش بچه قصردشت (Royal Flush)'
   ];
 
   function createShuffledDeck() {
@@ -1785,6 +1778,241 @@
   ];
   const MQTT_BROKERS = NET_TRANSPORTS; // backward-compatible alias
   let netMode = 'offline'; // 'offline' | 'host' | 'client'
+  // =========================================================
+  // DEDICATED CLOUDFLARE DURABLE OBJECT SERVER (100% Authoritative)
+  // =========================================================
+  const CF_SERVER_WS = 'wss://room-sync.sir-abdollahi.workers.dev';
+  const SUIT_SHORT_TO_LONG = { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' };
+  let cfWs = null;
+  let cfPingInterval = null;
+  let cfReconnectTimer = null;
+  let cfReconnectDelay = 1200;
+  let cfManualClose = false;
+
+  function normServerCard(c) {
+    if (!c) return c;
+    if (c.rank && c.suit) return c;
+    const suit = SUIT_SHORT_TO_LONG[c.s] || c.s;
+    return { rank: c.r, suit, id: `${c.r}_${suit}` };
+  }
+
+  function normServerCardId(id) {
+    if (!id || typeof id !== 'string' || id.includes('_')) return id;
+    const s = id.slice(-1);
+    const r = id.slice(0, -1);
+    return SUIT_SHORT_TO_LONG[s] ? `${r}_${SUIT_SHORT_TO_LONG[s]}` : id;
+  }
+
+  function normalizeServerState(st) {
+    if (!st || typeof st !== 'object') return st;
+    if (Array.isArray(st.communityCards)) {
+      st.communityCards = st.communityCards.map(normServerCard);
+    }
+    if (Array.isArray(st.winningCardIds)) {
+      st.winningCardIds = st.winningCardIds.map(normServerCardId);
+    }
+    if (Array.isArray(st.players)) {
+      for (const p of st.players) {
+        if (Array.isArray(p.holeCards)) {
+          p.holeCards = p.holeCards.map(normServerCard);
+        }
+      }
+    }
+    return st;
+  }
+
+  function cfSend(obj) {
+    if (!cfWs || cfWs.readyState !== WebSocket.OPEN) return false;
+    try {
+      cfWs.send(JSON.stringify(obj));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function closeCloudflareSocket(manual = true) {
+    cfManualClose = manual;
+    if (cfPingInterval) { clearInterval(cfPingInterval); cfPingInterval = null; }
+    if (cfReconnectTimer) { clearTimeout(cfReconnectTimer); cfReconnectTimer = null; }
+    if (cfWs) {
+      try { cfWs.onclose = null; cfWs.onerror = null; cfWs.onmessage = null; cfWs.close(1000, 'close'); } catch (e) {}
+      cfWs = null;
+    }
+  }
+
+  function connectCloudflareRoom(code, intent = 'join', cfgObj = null, createIfMissing = false) {
+    const clean = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (clean.length < 4) {
+      showToast('لطفاً لینک دعوت یا کد میز معتبر وارد کنید.', 'warn');
+      return;
+    }
+    cleanupNetwork();
+    netMode = 'client';
+    roomCode = clean;
+    hasJoinedRoom = false;
+    cfManualClose = false;
+    cfReconnectDelay = 1200;
+
+    showToast(intent === 'create' ? `در حال ساخت میز ${clean} روی سرور اختصاصی...` : `در حال اتصال به میز ${clean}...`, 'info');
+    requestWakeLock();
+
+    function openCfWs(isReconnect = false) {
+      if (cfManualClose || netMode !== 'client' || !roomCode) return;
+      if (cfWs) {
+        try { cfWs.onclose = null; cfWs.onerror = null; cfWs.close(); } catch (e) {}
+        cfWs = null;
+      }
+      const wsUrl = `${CF_SERVER_WS}/ws?room=${encodeURIComponent(clean)}&pid=${encodeURIComponent(userProfile.id)}`;
+      try {
+        cfWs = new WebSocket(wsUrl);
+      } catch (e) {
+        scheduleCfReconnect();
+        return;
+      }
+
+      cfWs.onopen = () => {
+        if (cfManualClose || netMode !== 'client') { try { cfWs.close(); } catch (e) {} return; }
+        cfReconnectDelay = 1200;
+        const rb = document.getElementById('reconnect-banner');
+        if (rb) { rb.classList.add('hidden'); rb.classList.remove('flex'); }
+
+        if (!isReconnect && intent === 'create') {
+          cfSend({ type: 'create_room', profile: userProfile, config: cfgObj || appConfig });
+        } else {
+          cfSend({ type: 'join', profile: userProfile, createIfMissing: !isReconnect && createIfMissing, config: cfgObj || appConfig });
+        }
+
+        if (cfPingInterval) clearInterval(cfPingInterval);
+        cfPingInterval = setInterval(() => {
+          if (cfWs && cfWs.readyState === WebSocket.OPEN) {
+            try { cfWs.send('ping'); } catch (e) {}
+          }
+        }, 18000);
+      };
+
+      cfWs.onmessage = (ev) => {
+        if (!ev || !ev.data || ev.data === 'pong') return;
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'state' && msg.state) {
+          const st = normalizeServerState(msg.state);
+          const wasFirst = !hasJoinedRoom;
+          hasJoinedRoom = true;
+          gameState = st;
+
+          const rb = document.getElementById('reconnect-banner');
+          if (rb) { rb.classList.add('hidden'); rb.classList.remove('flex'); }
+          const eb = document.getElementById('empty-room-banner');
+          if (eb) { eb.classList.add('hidden'); eb.classList.remove('flex'); }
+
+          const me = gameState.players.find(p => p.id === userProfile.id);
+          if (me && Array.isArray(me.holeCards) && me.holeCards.length === 2) {
+            myPrivateCards = me.holeCards;
+            myPrivateCardsHand = gameState.handNumber || 0;
+          } else if (!me || me.folded || gameState.phase === 'WAITING' || !me.hasCards) {
+            myPrivateCards = [];
+            myPrivateCardsHand = -1;
+          }
+
+          if (document.getElementById('table-view').classList.contains('hidden')) {
+            enterTableView();
+            if (wasFirst) showToast('⚡ به سرور اختصاصی وصل شدی کاکو!', 'success');
+          } else {
+            renderTable();
+          }
+          const badge = document.getElementById('mode-badge');
+          if (badge) badge.textContent = 'سرور اختصاصی ⚡';
+        } else if (msg.type === 'room_empty') {
+          closeCloudflareSocket(true);
+          netMode = 'offline';
+          const eb = document.getElementById('empty-room-banner');
+          const et = document.getElementById('empty-room-title');
+          if (et) et.textContent = `⏳ میز ${clean} هنوز ساخته نشده یا بسته شده است!`;
+          if (eb) {
+            eb.classList.remove('hidden');
+            eb.classList.add('flex');
+            const retryBtn = document.getElementById('btn-retry-join-room');
+            const claimBtn = document.getElementById('btn-claim-empty-room');
+            if (retryBtn) retryBtn.onclick = () => {
+              eb.classList.add('hidden'); eb.classList.remove('flex');
+              connectCloudflareRoom(clean, 'join', appConfig, false);
+            };
+            if (claimBtn) claimBtn.onclick = () => {
+              eb.classList.add('hidden'); eb.classList.remove('flex');
+              connectCloudflareRoom(clean, 'join', appConfig, true);
+            };
+          }
+        } else if (msg.type === 'toast' && msg.payload) {
+          showToast(msg.payload.msg, msg.payload.type);
+        } else if (msg.type === 'sound' && msg.payload) {
+          const sn = msg.payload.name;
+          if (sn === 'deal') { sfx.playCardDeal(0); sfx.playCardDeal(0.1); }
+          else if (sn === 'chip') sfx.playChip(2);
+          else if (sn === 'check') sfx.playCheck();
+          else if (sn === 'fold') sfx.playFold();
+          else if (sn === 'win') sfx.playWin();
+          else if (sn === 'blindup') sfx.playBlindUp();
+        } else if (msg.type === 'fx_chip' && msg.payload) {
+          animateChipsFlight(msg.payload.seatIndex, true, msg.payload.amount);
+        } else if (msg.type === 'fx_win_chips' && msg.payload) {
+          animateChipsFlight(-1, false, msg.payload.amount, msg.payload.seatIndex);
+        } else if (msg.type === 'fx_allin' && msg.payload) {
+          sfx.playAllIn();
+          triggerAllInEffect(msg.payload.name, msg.payload.seatIndex, msg.payload.amount);
+        } else if (msg.type === 'fx_reaction' && msg.payload) {
+          if (msg.payload.playerId !== userProfile.id) {
+            showReactionBubble(msg.payload.playerId, msg.payload.text, msg.payload.emoji);
+          }
+        } else if (msg.type === 'fx_champion') {
+          openStatsModal(true);
+        } else if (msg.type === 'fx_rematch') {
+          const sm = document.getElementById('stats-modal');
+          if (sm) sm.classList.add('hidden');
+          showToast('🔄 دور جدید روی همین میز شروع شد!', 'success');
+        } else if (msg.type === 'error') {
+          showToast(msg.message || 'خطا در اتصال به میز.', 'error');
+          leaveTable();
+        }
+      };
+
+      cfWs.onclose = () => {
+        if (cfPingInterval) { clearInterval(cfPingInterval); cfPingInterval = null; }
+        if (!cfManualClose && netMode === 'client' && roomCode) {
+          scheduleCfReconnect();
+        }
+      };
+
+      cfWs.onerror = () => {};
+    }
+
+    function scheduleCfReconnect() {
+      if (cfManualClose || netMode !== 'client' || !roomCode || cfReconnectTimer) return;
+      const rb = document.getElementById('reconnect-banner');
+      if (rb && hasJoinedRoom) { rb.classList.remove('hidden'); rb.classList.add('flex'); }
+      cfReconnectTimer = setTimeout(() => {
+        cfReconnectTimer = null;
+        cfReconnectDelay = Math.min(3500, Math.floor(cfReconnectDelay * 1.4));
+        openCfWs(true);
+      }, cfReconnectDelay);
+    }
+
+    openCfWs(false);
+  }
+
+  // Instant re-sync when user returns from WhatsApp / background tab
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && netMode === 'client' && roomCode && !cfManualClose) {
+      if (cfWs && cfWs.readyState === WebSocket.OPEN) {
+        cfSend({ type: 'join', profile: userProfile });
+      } else {
+        connectCloudflareRoom(roomCode, 'join', appConfig, false);
+      }
+    }
+  });
+
   let mqttClient = null;
   let activeBrokerIdx = 'auto';
   let isHostBridge = false;
@@ -2067,7 +2295,7 @@
     document.getElementById('reaction-popover').classList.add('hidden');
 
     if (netMode === 'client') {
-      mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'reaction', playerId: userProfile.id, text: item.text, emoji: item.emoji });
+      cfSend({ type: 'reaction', playerId: userProfile.id, text: item.text, emoji: item.emoji });
       showReactionBubble(userProfile.id, item.text, item.emoji);
     } else {
       showReactionBubble(userProfile.id, item.text, item.emoji);
@@ -3736,6 +3964,11 @@
   }
 
   function startHostOnline(resumeBackup = null, brokerIdx = null, triedCount = 0, forcedRoomCode = null) {
+    const code = (resumeBackup && resumeBackup.roomCode) ? resumeBackup.roomCode : (forcedRoomCode || generateRoomCode());
+    connectCloudflareRoom(code, 'create', appConfig, true);
+    return;
+  }
+  function _legacyStartHostOnline(resumeBackup = null, brokerIdx = null, triedCount = 0, forcedRoomCode = null) {
     let useBridge = false;
     if (brokerIdx === null) {
       const sel = document.getElementById('cfg-net-server');
@@ -3997,6 +4230,11 @@
   }
 
   function joinOnlineRoom(codeInput, explicitBrokerIdx = null) {
+    const parsed = extractRoomInfo(codeInput);
+    connectCloudflareRoom(parsed.code, 'join', appConfig, false);
+    return;
+  }
+  function _legacyJoinOnlineRoom(codeInput, explicitBrokerIdx = null) {
     const parsed = extractRoomInfo(codeInput);
     const clean = parsed.code;
     const bIdx = explicitBrokerIdx !== null ? explicitBrokerIdx : parsed.brokerIdx;
@@ -4324,6 +4562,7 @@
   }
 
   function cleanupNetwork() {
+    closeCloudflareSocket(true);
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
     if (blindTimerInterval) { clearInterval(blindTimerInterval); blindTimerInterval = null; }
     if (turnTimerInterval) { clearInterval(turnTimerInterval); turnTimerInterval = null; }
@@ -4653,7 +4892,7 @@
 
     // Waiting controls for host in online mode
     const waitCtrl = document.getElementById('online-waiting-controls');
-    if (netMode === 'host' && gameState.phase === 'WAITING') {
+    if ((netMode === 'host' || (netMode === 'client' && gameState.hostId === userProfile.id)) && gameState.phase === 'WAITING') {
       waitCtrl.classList.remove('hidden');
       waitCtrl.classList.add('flex');
     } else {
@@ -4900,7 +5139,7 @@
       }
       if (btnRematch) {
         const canAnyoneRebuy = gameState.players.some(p => !p.isBot && p.chips <= 0 && (maxR === -1 || (p.rebuysUsed || 0) < maxR));
-        const showRematch = (netMode !== 'client' && (gameState.phase === 'SHOWDOWN' || gameState.phase === 'WAITING') && eligibleCount === 1 && !canAnyoneRebuy && gameState.handNumber > 0);
+        const showRematch = ((netMode !== 'client' || gameState.hostId === userProfile.id) && (gameState.phase === 'SHOWDOWN' || gameState.phase === 'WAITING') && eligibleCount === 1 && !canAnyoneRebuy && gameState.handNumber > 0);
         btnRematch.classList.toggle('hidden', !showRematch);
       }
       if (btnFastFwd) {
@@ -5014,7 +5253,7 @@
           ? `میزبان (${activeNames.length} سرور هم‌زمان)`
           : (activeNames.length === 1 ? `میزبان (${activeNames[0]})` : 'میزبان آنلاین');
       } else {
-        modeBadge.textContent = 'آنلاین';
+        modeBadge.textContent = 'سرور اختصاصی ⚡';
       }
       codeBar.classList.remove('hidden');
       codeBar.classList.add('flex');
@@ -5035,6 +5274,9 @@
   });
 
   function leaveTable() {
+    if (netMode === 'client') {
+      cfSend({ type: 'leave', playerId: userProfile.id });
+    }
     sendGracefulHostHandoff();
     splashShownForTable = false;
     clearTableCracks();
@@ -5089,7 +5331,7 @@
       document.getElementById('champion-name').textContent = champ.name;
       document.getElementById('champion-chips').innerHTML = `<bdi dir="ltr">${champ.chips.toLocaleString()}</bdi> چیپ · <bdi dir="ltr">${ensurePlayerStats(champ).wins}</bdi> برد`;
       const cBtn = document.getElementById('btn-champion-rematch');
-      if (cBtn) cBtn.classList.toggle('hidden', netMode === 'client');
+      if (cBtn) cBtn.classList.toggle('hidden', netMode === 'client' && gameState.hostId !== userProfile.id);
     } else {
       heroEl.classList.add('hidden');
       heroEl.classList.remove('flex');
@@ -5172,18 +5414,10 @@
   function sendMyAction(action, amount = 0) {
     sfx.ensure();
     if (netMode === 'client') {
-      const snapHand = gameState ? gameState.handNumber : 0;
-      const snapTurn = gameState ? gameState.turnSeat : -1;
-      const snapPhase = gameState ? gameState.phase : '';
-      mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'action', playerId: userProfile.id, action, amount });
-      // Auto-retry once after 1.6s if turn hasn't advanced (protects against flaky mobile/VPN packet drops)
-      setTimeout(() => {
-        if (netMode !== 'client' || !gameState || !roomCode) return;
-        const me = gameState.players.find(p => p.id === userProfile.id);
-        if (me && gameState.handNumber === snapHand && gameState.turnSeat === snapTurn && gameState.phase === snapPhase && me.seatIndex === snapTurn) {
-          mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'action', playerId: userProfile.id, action, amount });
-        }
-      }, 1600);
+      if (!cfSend({ type: 'action', playerId: userProfile.id, action, amount })) {
+        showToast('اتصال لحظه‌ای قطع شد — در حال ارسال مجدد...', 'warn');
+        connectCloudflareRoom(roomCode, 'join', appConfig, false);
+      }
     } else {
       handlePlayerAction(userProfile.id, action, amount);
     }
@@ -5434,17 +5668,25 @@
       joinOnlineRoom(document.getElementById('join-room-input').value);
     });
 
-    // Online host waiting controls
+    // Online room manager waiting controls
     document.getElementById('btn-host-start-game').addEventListener('click', () => {
       if (gameState && gameState.players.length < 2) {
         showToast('حداقل ۲ نفر برای شروع لازم است. می‌توانید ربات هم اضافه کنید.', 'warn');
         return;
       }
-      startNewHand();
+      if (netMode === 'client') {
+        cfSend({ type: 'start_game', playerId: userProfile.id });
+      } else {
+        startNewHand();
+      }
     });
     document.getElementById('btn-host-add-bot').addEventListener('click', () => {
       if (!gameState || gameState.players.length >= gameState.config.maxSeats) {
         showToast('ظرفیت میز پر است.', 'warn');
+        return;
+      }
+      if (netMode === 'client') {
+        cfSend({ type: 'add_bot', playerId: userProfile.id });
         return;
       }
       let seatIdx = -1;
@@ -5555,7 +5797,7 @@
     document.getElementById('btn-deal-next').addEventListener('click', () => {
       if (!gameState) return;
       if (netMode === 'client') {
-        mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'request_next_hand', playerId: userProfile.id });
+        cfSend({ type: 'request_next_hand', playerId: userProfile.id });
         if (!Array.isArray(gameState.readyNextIds)) gameState.readyNextIds = [];
         if (!gameState.readyNextIds.includes(userProfile.id)) gameState.readyNextIds.push(userProfile.id);
         updateNextHandButtonUI();
@@ -5573,7 +5815,7 @@
         return;
       }
       if (netMode === 'client') {
-        mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'rebuy', playerId: userProfile.id });
+        cfSend({ type: 'rebuy', playerId: userProfile.id });
         showToast('درخواست شارژ مجدد ارسال شد...', 'info');
       } else if (me) {
         const inActiveHand = gameState.phase !== 'WAITING' && gameState.phase !== 'SHOWDOWN';
@@ -5595,13 +5837,17 @@
       }
     });
     document.getElementById('btn-rematch-table').addEventListener('click', () => {
-      restartSameTable();
+      if (netMode === 'client') {
+        cfSend({ type: 'request_rematch', playerId: userProfile.id });
+      } else {
+        restartSameTable();
+      }
     });
     const champRematchBtn = document.getElementById('btn-champion-rematch');
     if (champRematchBtn) {
       champRematchBtn.addEventListener('click', () => {
         if (netMode === 'client') {
-          mqttPublish(`${topicBase(roomCode)}/to_host`, { type: 'request_rematch', playerId: userProfile.id });
+          cfSend({ type: 'request_rematch', playerId: userProfile.id });
           showToast('درخواست شروع دور جدید به میزبان ارسال شد...', 'info');
         } else {
           restartSameTable();
