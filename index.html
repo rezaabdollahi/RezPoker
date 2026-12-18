@@ -656,9 +656,11 @@
         <button id="btn-host-reset" type="button" class="hidden w-7 h-7 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/45 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="ریست میز / تنظیمات جدید (میزبان)">🔄</button>
         <div class="relative shrink-0">
           <button id="btn-fullscreen" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="تمام‌صفحه (مخفی کردن نوار مرورگر)">⛶</button>
-          <div id="fs-coach-bubble" class="hidden absolute top-9 left-1/2 -translate-x-1/2 z-50 px-2.5 py-1 rounded-xl bg-amber-400 text-black text-[10px] font-black whitespace-nowrap shadow-[0_0_20px_rgba(251,191,36,0.9)] border border-white/60 animate-pulse cursor-pointer">
-            <span class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-amber-400 rotate-45 border-t border-l border-white/60"></span>
-            <span class="relative z-10">⛶ تمام‌صفحه بزن!</span>
+          <div id="fs-coach-bubble" class="hidden absolute top-11 left-1/2 -translate-x-1/2 z-[80] cursor-pointer">
+            <div class="relative px-4 py-2 rounded-2xl bg-gradient-to-l from-amber-300 to-yellow-400 text-black text-sm font-black whitespace-nowrap shadow-[0_0_32px_rgba(251,191,36,1)] border-2 border-white animate-bounce">
+              <span class="absolute -top-2 left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-amber-300 rotate-45 border-t-2 border-l-2 border-white"></span>
+              <span class="relative z-10">⛶ تمام‌صفحه بزن!</span>
+            </div>
           </div>
         </div>
         <button id="btn-landscape" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs transition cursor-pointer shrink-0" title="حالت افقی (Landscape)">📲</button>
@@ -679,7 +681,7 @@
     <div id="table-subbar" class="hidden w-full px-2.5 py-1 bg-emerald-950/60 border-t border-white/10 items-center justify-between gap-2 text-[11px] flex-nowrap overflow-hidden">
       <div id="blinds-hud" class="flex items-center gap-1.5 min-w-0 flex-nowrap overflow-hidden w-full justify-between">
         <div class="flex items-center gap-1.5 shrink-0">
-          <span id="mode-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-bold whitespace-nowrap shrink-0">آفلاین</span>
+          <span id="mode-badge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-bold whitespace-nowrap shrink-0" title="وضعیت اتصال به سرور">آفلاین</span>
           <button id="hud-room-code" type="button" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 font-mono font-black tracking-wider whitespace-nowrap shrink-0 cursor-pointer transition" title="کپی کد اتاق" dir="ltr"></button>
           <span id="hud-spectators" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-gray-200 border border-white/15 font-bold whitespace-nowrap shrink-0">👀 0</span>
           <button id="btn-last-hand-log" type="button" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 hover:bg-amber-500/25 text-amber-200 border border-white/15 hover:border-amber-400/40 font-bold whitespace-nowrap shrink-0 cursor-pointer transition" title="خلاصه دست قبلی">📜 دست قبل</button>
@@ -995,7 +997,7 @@
     </div>
 
     <!-- Bottom Action Control Bar -->
-    <section id="action-dock" class="w-full max-w-3xl mx-auto bg-zinc-950/95 border border-amber-500/25 rounded-2xl p-2 sm:p-3 mb-1 shadow-2xl z-30 shrink-0" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+    <section id="action-dock" class="w-full max-w-3xl mx-auto bg-zinc-950/95 border border-amber-500/25 rounded-2xl p-2 sm:p-3 mb-1 shadow-2xl z-[60] shrink-0" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
       <div class="flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2.5">
 
         <!-- Local Player Hand Info + Shirazi Reaction Button -->
@@ -1023,7 +1025,7 @@
             </button>
 
             <!-- Categorized Popover Menu (4 horizontal tabs, zero scroll) -->
-            <div id="reaction-popover" class="hidden absolute bottom-12 left-0 sm:right-0 sm:left-auto w-[295px] sm:w-[335px] border border-amber-400/55 rounded-2xl p-2.5 shadow-[0_16px_48px_rgba(0,0,0,0.95)] z-[90]">
+            <div id="reaction-popover" class="hidden absolute bottom-12 left-0 sm:right-0 sm:left-auto w-[295px] sm:w-[335px] border border-amber-400/55 rounded-2xl p-2.5 shadow-[0_16px_48px_rgba(0,0,0,0.95)] z-[95]">
               <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
                 <span class="text-xs font-extrabold text-amber-300">💬 کل‌کل سر میز</span>
                 <span id="reaction-popover-cd" class="text-[10px] font-bold text-emerald-300">آماده ارسال</span>
@@ -1067,6 +1069,9 @@
         <div id="post-hand-controls" class="hidden w-full sm:w-auto flex-wrap items-center justify-center gap-2">
           <button id="btn-show-cards" type="button" class="hidden px-4 py-2.5 rounded-xl bg-gradient-to-l from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg cursor-pointer transition">
             👁 نشون بده (Show)
+          </button>
+          <button id="btn-spec-request-reset" type="button" class="hidden px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 font-extrabold text-xs shadow cursor-pointer transition">
+            🔔 درخواست ریست میز از میزبان
           </button>
           <button id="btn-deal-next" type="button" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-gradient-to-l from-amber-400 to-amber-600 hover:from-amber-300 hover:to-amber-500 text-black font-black text-sm shadow-lg cursor-pointer transition">
             🃏 بریم دست بعدی
@@ -1673,7 +1678,7 @@
   let userProfile = {
     id: 'u_' + Math.random().toString(36).slice(2, 9),
     name: 'شما',
-    avatar: PRESET_AVATARS[0]
+    avatar: PRESET_AVATARS[Math.floor(Math.random() * PRESET_AVATARS.length)]
   };
 
   function loadProfile() {
@@ -2146,7 +2151,7 @@
             renderTable();
           }
           const badge = document.getElementById('mode-badge');
-          if (badge) badge.textContent = 'سرور اختصاصی ⚡';
+          if (badge) badge.textContent = '⚡';
         } else if (msg.type === 'room_empty') {
           closeCloudflareSocket(true);
           netMode = 'offline';
@@ -2307,20 +2312,26 @@
   function showToast(msg, type = 'info') {
     const container = document.getElementById('toast-container');
     const el = document.createElement('div');
+    const isBlindDouble = typeof msg === 'string' && (msg.includes('۲ برابر') || msg.includes('2 برابر'));
     const styles = {
       info: 'bg-zinc-900/95 border-amber-400/50 text-amber-100',
       success: 'bg-emerald-950/95 border-emerald-400/60 text-emerald-100',
       warn: 'bg-amber-950/95 border-amber-400 text-amber-200',
       error: 'bg-red-950/95 border-red-400/60 text-red-100'
     };
-    el.className = `px-4 py-2 rounded-xl border text-xs sm:text-sm font-bold shadow-2xl backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
-    el.textContent = msg;
+    if (isBlindDouble) {
+      el.className = 'px-5 py-3 rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-950/95 via-orange-950/95 to-amber-950/95 text-amber-100 text-sm sm:text-base font-black text-center shadow-[0_0_30px_rgba(251,191,36,0.75)] backdrop-blur-md transition-all duration-300';
+      el.textContent = msg.includes('🔥') ? msg : `🔥 ${msg}`;
+    } else {
+      el.className = `px-4 py-2 rounded-xl border text-xs sm:text-sm font-bold shadow-2xl backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+    }
     container.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
       el.style.transform = 'translateY(-8px)';
       setTimeout(() => el.remove(), 300);
-    }, 3200);
+    }, isBlindDouble ? 4800 : 3200);
   }
 
   /* =========================================================
@@ -5455,7 +5466,7 @@
               </div>
               <div class="min-w-0 text-center sm:text-right leading-tight w-full sm:w-auto">
                 <div class="text-[9px] sm:text-xs font-extrabold truncate max-w-[54px] sm:max-w-[82px] mx-auto sm:mx-0 ${nameDimClass}" style="color:${getSeatNameColor(pl.seatIndex)};" title="${(netMode !== 'offline' && pl.id === gameState.hostId) ? 'میزبان میز' : ''}">${(netMode !== 'offline' && pl.id === gameState.hostId) ? '<span class="ml-0.5">👑</span>' : ''}${escapeHtmlSafe(pl.name)}</div>
-                <div class="text-[9px] sm:text-[11px] font-mono font-bold ${chipsClass}" dir="ltr">${pl.chips.toLocaleString()}</div>
+                <div class="text-[9px] sm:text-[11px] font-mono font-bold ${chipsClass} flex items-center justify-center sm:justify-start gap-0.5" dir="ltr"><span>${pl.chips.toLocaleString()}</span>${(pl.rebuysUsed > 0) ? `<span class="text-[8px] text-emerald-300/90 font-sans" title="${pl.rebuysUsed} بار ریبای">♻️${pl.rebuysUsed}</span>` : ''}</div>
               </div>
             </div>
             ${timerBarHtml}
@@ -5574,8 +5585,20 @@
     } else if (me && me.folded) {
       const oddsWrap = document.getElementById('win-odds-wrap');
       if (oddsWrap) oddsWrap.classList.add('hidden');
-      dockCards.dataset.sig = ''; dockCards.innerHTML = `<div class="text-xs text-red-300 font-bold px-2">کشیدی کنار کاکو</div>`;
-      handStrengthEl.textContent = 'بشین تا دست تموم شه...';
+      const foldedCards = (me.holeCards && me.holeCards.length === 2)
+        ? me.holeCards
+        : (myPrivateCardsHand === gameState.handNumber ? myPrivateCards : []);
+      if (foldedCards.length === 2 && gameState.phase !== 'WAITING') {
+        const fSig = 'folded|' + gameState.handNumber + '|' + foldedCards[0].id + ',' + foldedCards[1].id;
+        if (dockCards.dataset.sig !== fSig) {
+          dockCards.dataset.sig = fSig;
+          dockCards.innerHTML = `<div class="flex items-center gap-1.5 opacity-45 grayscale pointer-events-none">${renderCardHTML(foldedCards[0], 'lg', false, 'dockf_')}${renderCardHTML(foldedCards[1], 'lg', false, 'dockf_')}</div>`;
+        }
+        handStrengthEl.textContent = 'فولد کردی کاکو (کارت‌های خودت)';
+      } else {
+        dockCards.dataset.sig = ''; dockCards.innerHTML = `<div class="text-xs text-red-300 font-bold px-2">کشیدی کنار کاکو</div>`;
+        handStrengthEl.textContent = 'بشین تا دست تموم شه...';
+      }
     } else if (me && me.chips <= 0 && !me.allIn && gameState.phase !== 'WAITING') {
       const oddsWrap = document.getElementById('win-odds-wrap');
       if (oddsWrap) oddsWrap.classList.add('hidden');
@@ -5606,9 +5629,17 @@
     const showFastFwd = (netMode === 'offline' && !isShowdownOrWait && !isMeAllInLive && activeHumansInHand.length === 0 && activeBotsInHand.length >= 1 && !fastForwardBots);
 
     const bustedMidHand = !!(me && me.chips <= 0 && !isShowdownOrWait && !isMeAllInLive && (me.folded || !(me.holeCards && me.holeCards.length === 2)));
+    const isSpectatorView = !me;
+    const reactWrapEl = document.getElementById('reaction-btn-wrap');
+    if (reactWrapEl) reactWrapEl.classList.toggle('hidden', isSpectatorView);
+    const specResetBtn = document.getElementById('btn-spec-request-reset');
+    if (specResetBtn) {
+      const showSpecReq = (isSpectatorView && netMode === 'client' && gameState.phase !== 'WAITING');
+      specResetBtn.classList.toggle('hidden', !showSpecReq);
+    }
     const allInPill = document.getElementById('allin-wait-pill');
     if (allInPill) allInPill.classList.toggle('hidden', !isMeAllInLive);
-    if (isShowdownOrWait || showFastFwd || bustedMidHand || isMeAllInLive) {
+    if (isShowdownOrWait || showFastFwd || bustedMidHand || isMeAllInLive || isSpectatorView) {
       betControls.classList.add('hidden');
       postHandControls.classList.remove('hidden');
       postHandControls.classList.add('flex');
@@ -5771,7 +5802,7 @@
           ? `میزبان (${activeNames.length} سرور هم‌زمان)`
           : (activeNames.length === 1 ? `میزبان (${activeNames[0]})` : 'میزبان آنلاین');
       } else {
-        modeBadge.textContent = 'سرور اختصاصی ⚡';
+        modeBadge.textContent = '⚡';
       }
       codeBar.classList.remove('hidden');
       codeBar.classList.add('flex');
@@ -5858,16 +5889,15 @@
         chips: p.chips,
         seatIndex: p.seatIndex,
         isSeated: true,
+        rebuysUsed: p.rebuysUsed || 0,
         stats: { ...ensurePlayerStats(p) }
       });
     }
     const sorted = [...statsMap.values()].sort((a, b) => b.chips - a.chips || (ensurePlayerStats(b).wins - ensurePlayerStats(a).wins));
     const maxChips = Math.max(1, ...sorted.map(p => p.chips));
 
-    const maxR = gameState.config.maxRebuys ?? 1;
-    const eligibleNow = gameState.players.filter(p => p.chips > 0).length;
-    const anyRebuyLeft = gameState.players.some(p => !p.isBot && !p.rebuyDeclined && p.chips <= 0 && (maxR === -1 || (p.rebuysUsed || 0) < maxR));
-    const autoFinale = isChampionFinale || !!gameState.tournamentFinished || (gameState.handNumber > 0 && eligibleNow === 1 && !anyRebuyLeft);
+    const playersWithChipsCount = sorted.filter(p => p.chips > 0).length;
+    const autoFinale = isChampionFinale || !!gameState.tournamentFinished || (gameState.handNumber > 0 && sorted.length >= 2 && playersWithChipsCount === 1 && (gameState.phase === 'SHOWDOWN' || gameState.phase === 'WAITING'));
 
     titleEl.innerHTML = autoFinale ? '<span>🏆</span> پایان تورنمنت و آمار نهایی' : '<span>📊</span> آمار لحظه‌ای میز';
     subEl.textContent = autoFinale ? 'دس خوش به قهرمان میز!' : 'تپ روی پس‌زمینه برای بستن سریع';
@@ -5924,7 +5954,7 @@
               <span class="text-xs font-black w-5 text-center">${rankBadge}</span>
               <img src="${p.avatar}" alt="${p.name}" class="w-8 h-8 rounded-full object-cover border border-amber-400/50 shrink-0" />
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
+                <div class="text-xs font-extrabold text-white truncate">${(idx === 0 && p.chips > 0) ? '<span class="ml-1">👑</span>' : ''}${p.name}</div>
                 <div class="text-[10px] text-gray-400 truncate">${st.bestHandName ? `بهترین دست: <bdi dir="ltr" class="text-amber-200/90 font-semibold">${escapeHtmlSafe(st.bestHandName)}</bdi>` : (p.isSeated === false ? 'خارج شده / تماشاگر' : 'در حال بازی')}</div>
               </div>
             </div>
@@ -5936,10 +5966,11 @@
           <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mb-2">
             <div class="h-full bg-gradient-to-l from-amber-400 to-emerald-400 rounded-full" style="width:${barPct}%;"></div>
           </div>
-          <div class="grid grid-cols-4 gap-1 text-center text-[10px] font-bold">
+          <div class="grid grid-cols-5 gap-1 text-center text-[9.5px] sm:text-[10px] font-bold">
             <div class="bg-black/35 rounded-lg py-1 text-emerald-300">🏆 ${st.wins} برد</div>
             <div class="bg-black/35 rounded-lg py-1 text-sky-300">🏳 ${st.folds} فولد</div>
             <div class="bg-black/35 rounded-lg py-1 text-red-300">🔥 ${st.allIns} آل‌این</div>
+            <div class="bg-black/35 rounded-lg py-1 text-purple-300">♻️ ${p.rebuysUsed || 0} ریبای</div>
             <div class="bg-black/35 rounded-lg py-1 text-amber-200" dir="ltr">⚔️ ${st.huWins}-${st.huLosses}</div>
           </div>
         </div>
@@ -6591,6 +6622,32 @@
     }
     const btnHostReset = document.getElementById('btn-host-reset');
     if (btnHostReset) btnHostReset.addEventListener('click', openRematchSettingsModal);
+    let specResetCooldownUntil = 0;
+    let specResetCdTimer = null;
+    const btnSpecReset = document.getElementById('btn-spec-request-reset');
+    if (btnSpecReset) {
+      const updateSpecResetBtn = () => {
+        const rem = Math.max(0, Math.ceil((specResetCooldownUntil - Date.now()) / 1000));
+        if (rem > 0) {
+          btnSpecReset.disabled = true;
+          btnSpecReset.classList.add('opacity-55', 'cursor-not-allowed');
+          btnSpecReset.textContent = `⏳ درخواست ارسال شد (${rem}s)`;
+        } else {
+          btnSpecReset.disabled = false;
+          btnSpecReset.classList.remove('opacity-55', 'cursor-not-allowed');
+          btnSpecReset.textContent = '🔔 درخواست ریست میز از میزبان';
+          if (specResetCdTimer) { clearInterval(specResetCdTimer); specResetCdTimer = null; }
+        }
+      };
+      btnSpecReset.addEventListener('click', () => {
+        if (Date.now() < specResetCooldownUntil || netMode !== 'client') return;
+        cfSend({ type: 'spectator_request_reset', playerId: userProfile.id, name: userProfile.name });
+        specResetCooldownUntil = Date.now() + 60000;
+        updateSpecResetBtn();
+        if (specResetCdTimer) clearInterval(specResetCdTimer);
+        specResetCdTimer = setInterval(updateSpecResetBtn, 1000);
+      });
+    }
     const btnVoteYes = document.getElementById('btn-vote-reset-yes');
     if (btnVoteYes) {
       btnVoteYes.addEventListener('click', () => {
@@ -6745,17 +6802,17 @@
     window._hideFsCoachBubble = () => {
       if (fsBubbleTimer) { clearTimeout(fsBubbleTimer); fsBubbleTimer = null; }
       if (fsBubble) fsBubble.classList.add('hidden');
-      if (fsBtn) fsBtn.classList.remove('ring-2', 'ring-amber-400', 'animate-pulse');
+      if (fsBtn) fsBtn.classList.remove('ring-2', 'ring-amber-300', 'bg-amber-500/55', 'scale-125', 'shadow-[0_0_22px_rgba(251,191,36,1)]', 'animate-pulse');
     };
     window._triggerFsCoachBubble = () => {
       if (!fsBtn || !fsBubble || fsBtn.classList.contains('hidden')) return;
       if (document.fullscreenElement || document.webkitFullscreenElement) return;
       window._hideFsCoachBubble();
       fsBubble.classList.remove('hidden');
-      fsBtn.classList.add('ring-2', 'ring-amber-400', 'animate-pulse');
+      fsBtn.classList.add('ring-2', 'ring-amber-300', 'bg-amber-500/55', 'scale-125', 'shadow-[0_0_22px_rgba(251,191,36,1)]', 'animate-pulse');
       fsBubbleTimer = setTimeout(() => {
         window._hideFsCoachBubble();
-      }, 8000);
+      }, 12000);
     };
     if (fsBtn) {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
