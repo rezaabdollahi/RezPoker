@@ -301,17 +301,24 @@
       100% { opacity: 0; transform: translate(-50%, -50%) scale(1.18); }
     }
 
-    @keyframes allInFlame {
-      0%, 100% {
-        box-shadow: 0 0 0 2.5px #f97316, 0 0 18px rgba(239, 68, 68, 0.85), 0 0 32px rgba(245, 158, 11, 0.55);
-      }
-      50% {
-        box-shadow: 0 0 0 4px #facc15, 0 0 28px rgba(239, 68, 68, 1), 0 0 44px rgba(250, 204, 21, 0.8);
-      }
+    @keyframes gpuGlowPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
     }
 
     .allin-flame-ring {
-      animation: allInFlame 1.05s infinite ease-in-out;
+      box-shadow: 0 0 0 2.5px #f97316, 0 0 14px rgba(239, 68, 68, 0.75);
+    }
+    .allin-flame-ring::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: 0 0 0 3.5px #facc15, 0 0 26px rgba(239, 68, 68, 0.95), 0 0 38px rgba(250, 204, 21, 0.7);
+      will-change: opacity;
+      transform: translateZ(0);
+      animation: gpuGlowPulse 1.05s infinite ease-in-out;
     }
 
     @keyframes allInSeatBanner {
@@ -370,7 +377,8 @@
       position: absolute;
       z-index: 35;
       pointer-events: none;
-      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
     }
 
     .chip-stack-mini {
@@ -398,9 +406,15 @@
       margin-top: 2px;
     }
     .turn-timer-fill {
+      width: 100%;
       height: 100%;
       border-radius: 999px;
-      transition: width 0.2s linear, background-color 0.3s ease;
+      transform-origin: right center;
+      will-change: transform;
+      transition: transform 0.2s linear, background-color 0.3s ease;
+    }
+    .poker-table-outer, #seats-layer, #fx-layer {
+      contain: layout style;
     }
 
     /* Splash Screen Animation */
@@ -504,25 +518,28 @@
     .chip-black { background: #1f2937; }
 
     /* Active player glow */
-    @keyframes pulseTurn {
-      0%, 100% {
-        box-shadow: 0 0 0 2.5px #facc15, 0 0 18px rgba(250, 204, 21, 0.65);
-      }
-      50% {
-        box-shadow: 0 0 0 4px #fde047, 0 0 28px rgba(250, 204, 21, 0.95);
-      }
-    }
-
     .active-turn-ring {
-      animation: pulseTurn 1.35s infinite ease-in-out;
+      box-shadow: 0 0 0 2.5px #facc15, 0 0 14px rgba(250, 204, 21, 0.55);
+    }
+    .active-turn-ring::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: 0 0 0 3.5px #fde047, 0 0 24px rgba(250, 204, 21, 0.9);
+      will-change: opacity;
+      transform: translateZ(0);
+      animation: gpuGlowPulse 1.35s infinite ease-in-out;
     }
 
     /* Seat container */
     .seat-node {
       position: absolute;
-      transform: translate(-50%, -50%);
+      transform: translate3d(-50%, -50%, 0);
       z-index: 20;
-      transition: all 0.3s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      will-change: transform;
     }
 
     /* Dealer button */
@@ -907,7 +924,7 @@
               <div id="felt-cracks-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-[5]"></div>
 
               <!-- Showdown Spotlight Dim + Blur Overlay (darker + blurred except winners & board) -->
-              <div id="showdown-dim-overlay" class="absolute inset-0 rounded-[inherit] bg-black/55 backdrop-blur-[2.5px] pointer-events-none opacity-0 transition-opacity duration-500 z-[15]"></div>
+              <div id="showdown-dim-overlay" class="absolute inset-0 rounded-[inherit] bg-black/55 pointer-events-none opacity-0 transition-opacity duration-300 z-[15]"></div>
 
               <!-- Pot Display -->
               <div id="pot-display" class="z-10 mb-1.5 flex items-center gap-2 bg-black/65 border border-amber-400/40 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full shadow-lg transition-transform duration-300">
@@ -978,7 +995,7 @@
     </div>
 
     <!-- Bottom Action Control Bar -->
-    <section id="action-dock" class="w-full max-w-3xl mx-auto bg-black/75 backdrop-blur-xl border border-amber-500/25 rounded-2xl p-2 sm:p-3 mb-1 shadow-2xl z-30 shrink-0" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
+    <section id="action-dock" class="w-full max-w-3xl mx-auto bg-zinc-950/95 border border-amber-500/25 rounded-2xl p-2 sm:p-3 mb-1 shadow-2xl z-30 shrink-0" style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));">
       <div class="flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2.5">
 
         <!-- Local Player Hand Info + Shirazi Reaction Button -->
@@ -2359,21 +2376,23 @@
     const start = fromSeat === -1 ? { x: 50, y: 40 } : getVisualCoordsForSeat(fromSeat);
     const end = toCenter ? { x: 50, y: 40 } : getVisualCoordsForSeat(targetSeat);
     const colors = getChipColorsForAmount(amount);
+    const fw = fxLayer.clientWidth || 360;
+    const fh = fxLayer.clientHeight || 420;
+    const sxPx = (start.x / 100) * fw;
+    const syPx = (start.y / 100) * fh;
 
     colors.forEach((cls, idx) => {
       const chip = document.createElement('div');
       chip.className = `flying-chip poker-chip ${cls}`;
-      chip.style.left = start.x + '%';
-      chip.style.top = start.y + '%';
-      chip.style.transform = `translate(-50%, -50%) scale(0.95)`;
+      chip.style.left = '0px';
+      chip.style.top = '0px';
+      chip.style.transform = `translate3d(${sxPx.toFixed(1)}px, ${syPx.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.95)`;
       fxLayer.appendChild(chip);
 
       setTimeout(() => {
-        const jitterX = (Math.random() - 0.5) * 3;
-        const jitterY = (Math.random() - 0.5) * 3;
-        chip.style.left = (end.x + jitterX) + '%';
-        chip.style.top = (end.y + jitterY) + '%';
-        chip.style.transform = `translate(-50%, -50%) scale(1.08)`;
+        const exPx = ((end.x + (Math.random() - 0.5) * 3) / 100) * fw;
+        const eyPx = ((end.y + (Math.random() - 0.5) * 3) / 100) * fh;
+        chip.style.transform = `translate3d(${exPx.toFixed(1)}px, ${eyPx.toFixed(1)}px, 0) translate(-50%, -50%) scale(1.08)`;
       }, 25 + idx * 55);
 
       setTimeout(() => {
@@ -2766,13 +2785,18 @@
     setTimeout(() => banner.remove(), 4100);
   }
 
+  let lastHudTickSec = -1;
   function startTurnClock() {
     if (turnTimerInterval) clearInterval(turnTimerInterval);
     turnTimerInterval = setInterval(() => {
       if (!gameState) return;
       updateTurnTimerVisual();
-      if (gameState.config && (gameState.config.doubleMode === 'time' || gameState.config.doubleMode === 'minutes')) {
-        updateBlindsHud();
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (nowSec !== lastHudTickSec) {
+        lastHudTickSec = nowSec;
+        if (gameState.config && (gameState.config.doubleMode === 'time' || gameState.config.doubleMode === 'minutes')) {
+          updateBlindsHud();
+        }
       }
 
       // Host / Offline auto-action on timeout
@@ -2807,12 +2831,15 @@
     const pct = Math.min(100, (remMs / totalDur) * 100);
     const sec = Math.ceil(remMs / 1000);
 
-    bar.style.width = pct + '%';
-    if (pct > 45) bar.style.backgroundColor = '#22c55e';
-    else if (pct > 25) bar.style.backgroundColor = '#f59e0b';
-    else bar.style.backgroundColor = '#ef4444';
+    bar.style.transform = `scaleX(${Math.max(0, Math.min(1, pct / 100)).toFixed(3)})`;
+    const targetColor = pct > 45 ? '#22c55e' : (pct > 25 ? '#f59e0b' : '#ef4444');
+    if (bar.dataset.c !== targetColor) {
+      bar.dataset.c = targetColor;
+      bar.style.backgroundColor = targetColor;
+    }
 
-    if (secEl) secEl.textContent = sec + 's';
+    const secTxt = sec + 's';
+    if (secEl && secEl.textContent !== secTxt) secEl.textContent = secTxt;
 
     // Escalating countdown ticks for local player: 15-11s soft, 10-6s louder, 5-1s max
     const me = gameState.players.find(p => p.id === userProfile.id);
@@ -5186,18 +5213,24 @@
       waitCtrl.classList.remove('flex');
     }
 
-    // Community cards
+    // Community cards (diff-cached to avoid rebuilding SVGs on every state tick)
     const commEl = document.getElementById('community-cards');
-    let commHtml = '';
-    for (let i = 0; i < 5; i++) {
-      const c = gameState.communityCards[i];
-      if (c) {
-        commHtml += renderCardHTML(c, '', gameState.winningCardIds.includes(c.id), 'comm_');
-      } else {
-        commHtml += `<div class="w-[46px] sm:w-[66px] h-[65px] sm:h-[94px] rounded-md sm:rounded-lg border border-dashed border-emerald-300/20 bg-black/15"></div>`;
+    const commSig = gameState.handNumber + '|' + gameState.phase + '|' +
+      gameState.communityCards.map(c => c ? c.id : '_').join(',') + '|' +
+      (gameState.winningCardIds || []).join(',');
+    if (commEl.dataset.sig !== commSig) {
+      commEl.dataset.sig = commSig;
+      let commHtml = '';
+      for (let i = 0; i < 5; i++) {
+        const c = gameState.communityCards[i];
+        if (c) {
+          commHtml += renderCardHTML(c, '', gameState.winningCardIds.includes(c.id), 'comm_');
+        } else {
+          commHtml += `<div class="w-[46px] sm:w-[66px] h-[65px] sm:h-[94px] rounded-md sm:rounded-lg border border-dashed border-emerald-300/20 bg-black/15"></div>`;
+        }
       }
+      commEl.innerHTML = commHtml;
     }
-    commEl.innerHTML = commHtml;
 
     // Rotate seat coordinates so local player is always at visual index 0 (bottom center)
     const me = gameState.players.find(p => p.id === userProfile.id);
@@ -5412,7 +5445,7 @@
         <div class="seat-node flex flex-col items-center ${nodeSpotClass}" style="left:${pos.x}%; top:${pos.y}%;">
           ${!isBottomSeat ? actionTag : ''}
           <div class="${cardWrapDimClass}">${!isMe ? cardsHtml : ''}</div>
-          <div class="relative flex flex-col bg-zinc-950/90 backdrop-blur-md rounded-xl sm:rounded-2xl px-1.5 py-1 shadow-xl ${ringClass} w-[60px] sm:w-auto sm:min-w-[114px]">
+          <div class="relative flex flex-col bg-zinc-950/95 rounded-xl sm:rounded-2xl px-1.5 py-1 shadow-xl ${ringClass} w-[60px] sm:w-auto sm:min-w-[114px]">
             ${betBadge}
             ${kickBotBtn}
             <div class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1.5">
@@ -5500,9 +5533,14 @@
       ? (me.holeCards && me.holeCards.length === 2 ? me.holeCards : (myPrivateCardsHand === gameState.handNumber ? myPrivateCards : []))
       : [];
     if (hasActiveHole && myCards.length === 2) {
-      dockCards.innerHTML =
-        renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), 'dock_') +
-        renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), 'dock_');
+      const dockSig = gameState.handNumber + '|' + myCards[0].id + ',' + myCards[1].id + '|' +
+        gameState.winningCardIds.includes(myCards[0].id) + ',' + gameState.winningCardIds.includes(myCards[1].id);
+      if (dockCards.dataset.sig !== dockSig) {
+        dockCards.dataset.sig = dockSig;
+        dockCards.innerHTML =
+          renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), 'dock_') +
+          renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), 'dock_');
+      }
       const ev = evaluateBestHand([...myCards, ...gameState.communityCards]);
       handStrengthEl.textContent = ev.nameFa;
 
@@ -5536,22 +5574,22 @@
     } else if (me && me.folded) {
       const oddsWrap = document.getElementById('win-odds-wrap');
       if (oddsWrap) oddsWrap.classList.add('hidden');
-      dockCards.innerHTML = `<div class="text-xs text-red-300 font-bold px-2">کشیدی کنار کاکو</div>`;
+      dockCards.dataset.sig = ''; dockCards.innerHTML = `<div class="text-xs text-red-300 font-bold px-2">کشیدی کنار کاکو</div>`;
       handStrengthEl.textContent = 'بشین تا دست تموم شه...';
     } else if (me && me.chips <= 0 && !me.allIn && gameState.phase !== 'WAITING') {
       const oddsWrap = document.getElementById('win-odds-wrap');
       if (oddsWrap) oddsWrap.classList.add('hidden');
-      dockCards.innerHTML = `<div class="text-xs text-amber-300 font-bold px-2">چیپت تموم شد کاکو</div>`;
+      dockCards.dataset.sig = ''; dockCards.innerHTML = `<div class="text-xs text-amber-300 font-bold px-2">چیپت تموم شد کاکو</div>`;
       handStrengthEl.textContent = 'ریبای بزن یا منتظر دست بعد بمون...';
     } else if (!me) {
       const oddsWrap = document.getElementById('win-odds-wrap');
       if (oddsWrap) oddsWrap.classList.add('hidden');
-      dockCards.innerHTML = `<div class="text-xs text-sky-300 font-extrabold px-2">👀 حالت تماشاگر</div>`;
+      dockCards.dataset.sig = ''; dockCards.innerHTML = `<div class="text-xs text-sky-300 font-extrabold px-2">👀 حالت تماشاگر</div>`;
       handStrengthEl.textContent = 'روی هر صندلی خالی بزن تا بشینی سر میز!';
     } else {
       const oddsWrap = document.getElementById('win-odds-wrap');
       if (oddsWrap) oddsWrap.classList.add('hidden');
-      dockCards.innerHTML = '';
+      dockCards.dataset.sig = ''; dockCards.innerHTML = '';
       handStrengthEl.textContent = 'در انتظار شروع دست...';
     }
 
