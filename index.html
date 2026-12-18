@@ -413,19 +413,30 @@
 
     /* Reaction Speech Bubble above Avatar (4s lifecycle) */
     @keyframes bubblePop {
-      0% { opacity: 0; transform: translate(-50%, -100%) scale(0.45); }
-      12% { opacity: 1; transform: translate(-50%, -132%) scale(1.06); }
-      22% { opacity: 1; transform: translate(-50%, -128%) scale(1); }
-      85% { opacity: 1; transform: translate(-50%, -132%) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -158%) scale(0.9); }
+      0% { opacity: 0; transform: translate(-50%, -88%) scale(0.35) rotate(-4deg); }
+      10% { opacity: 1; transform: translate(-50%, -138%) scale(1.12) rotate(2deg); }
+      18% { opacity: 1; transform: translate(-50%, -126%) scale(0.98) rotate(-1deg); }
+      26% { opacity: 1; transform: translate(-50%, -132%) scale(1) rotate(0deg); }
+      55% { opacity: 1; transform: translate(-50%, -137%) scale(1.02) rotate(0deg); }
+      86% { opacity: 1; transform: translate(-50%, -134%) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(-50%, -164%) scale(0.88) rotate(2deg); }
     }
     .reaction-bubble {
       position: absolute;
       z-index: 48;
       pointer-events: none;
       width: max-content;
-      max-width: min(260px, 78vw);
-      animation: bubblePop 4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      max-width: min(270px, 80vw);
+      animation: bubblePop 4.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    /* Fullscreen mode: extra bottom breathing room for Chrome bottom toast + taller felt */
+    body.is-fullscreen #action-dock {
+      margin-bottom: 18px !important;
+      padding-bottom: max(0.85rem, env(safe-area-inset-bottom)) !important;
+    }
+    body.is-fullscreen #table-wrapper {
+      max-height: 550px !important;
+      height: 94% !important;
     }
     .reaction-bubble::after {
       content: '';
@@ -631,6 +642,7 @@
           <span id="mode-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 font-bold whitespace-nowrap shrink-0">آفلاین</span>
           <button id="hud-room-code" type="button" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 font-mono font-black tracking-wider whitespace-nowrap shrink-0 cursor-pointer transition" title="کپی کد اتاق" dir="ltr"></button>
           <span id="hud-spectators" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-gray-200 border border-white/15 font-bold whitespace-nowrap shrink-0">👀 0</span>
+          <button id="btn-last-hand-log" type="button" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 hover:bg-amber-500/25 text-amber-200 border border-white/15 hover:border-amber-400/40 font-bold whitespace-nowrap shrink-0 cursor-pointer transition" title="خلاصه دست قبلی">📜 دست قبل</button>
         </div>
         <div class="flex items-center gap-1.5 min-w-0 truncate">
           <div class="flex items-center gap-1 shrink-0">
@@ -950,13 +962,14 @@
               <span id="reaction-cd-label">کل‌کل</span>
             </button>
 
-            <!-- Popover Menu -->
-            <div id="reaction-popover" class="hidden absolute bottom-12 left-0 sm:right-0 sm:left-auto w-[280px] sm:w-[320px] bg-zinc-950/95 backdrop-blur-xl border border-amber-400/45 rounded-2xl p-3 shadow-[0_12px_40px_rgba(0,0,0,0.85)] z-50">
+            <!-- Categorized Popover Menu (4 horizontal tabs, zero scroll) -->
+            <div id="reaction-popover" class="hidden absolute bottom-12 left-0 sm:right-0 sm:left-auto w-[295px] sm:w-[335px] bg-zinc-950/96 backdrop-blur-xl border border-amber-400/50 rounded-2xl p-2.5 shadow-[0_14px_45px_rgba(0,0,0,0.9)] z-50">
               <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
-                <span class="text-xs font-extrabold text-amber-300">💬 کل‌کل و ایموجی شیرازی</span>
+                <span class="text-xs font-extrabold text-amber-300">💬 کل‌کل سر میز</span>
                 <span id="reaction-popover-cd" class="text-[10px] font-bold text-emerald-300">آماده ارسال</span>
               </div>
-              <div id="reaction-list" class="grid grid-cols-2 gap-1.5 max-h-[220px] overflow-y-auto custom-scroll"></div>
+              <div id="reaction-tabs" class="grid grid-cols-4 gap-1 mb-2"></div>
+              <div id="reaction-list" class="grid grid-cols-2 gap-1.5"></div>
             </div>
           </div>
         </div>
@@ -1010,6 +1023,9 @@
           <button id="btn-rematch-settings" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 font-black text-xs shadow-lg cursor-pointer transition">
             ⚙️ با تنظیمات جدید
           </button>
+          <div id="allin-wait-pill" class="hidden w-full py-2.5 px-4 rounded-xl bg-gradient-to-l from-rose-700/80 via-amber-600/75 to-rose-700/80 border border-amber-300/70 text-amber-100 font-black text-xs text-center shadow-lg">
+            🔥 آل-این شدی — منتظر رو شدن ورق‌ها...
+          </div>
           <button id="btn-fast-forward" type="button" class="hidden px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-xs shadow-lg cursor-pointer transition">
             ⚡ رد کردن سریع ربات‌ها
           </button>
@@ -1083,6 +1099,18 @@
       <button id="btn-confirm-rematch-settings" type="button" class="mt-4 w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-black font-black text-sm shadow-lg cursor-pointer transition">
         🚀 شروع دور جدید روی همین میز
       </button>
+    </div>
+  </div>
+
+  <!-- ==================== MINI LAST-HAND LOG MODAL ==================== -->
+  <div id="last-hand-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer">
+    <div id="last-hand-card" class="bg-zinc-950/96 border border-amber-400/45 rounded-2xl max-w-sm w-full p-4 shadow-2xl cursor-default">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+        <h3 id="last-hand-title" class="text-sm font-black text-amber-300">📜 خلاصه دست قبلی</h3>
+        <button id="close-last-hand-modal" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 text-xs cursor-pointer">✕</button>
+      </div>
+      <div id="last-hand-board" class="flex items-center justify-center gap-1.5 mb-3"></div>
+      <div id="last-hand-results" class="space-y-1.5 text-xs"></div>
     </div>
   </div>
 
@@ -1231,9 +1259,11 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
+      this.soundMode = 'all'; // 'all' | 'turn' | 'mute'
     }
-    ensure() {
-      if (this.muted) return null;
+    ensure(isTurnAlert = false) {
+      if (this.muted || this.soundMode === 'mute') return null;
+      if (this.soundMode === 'turn' && !isTurnAlert) return null;
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) this.ctx = new AudioCtx();
@@ -1467,7 +1497,7 @@
     }
     // Distinct bright double-chime when it becomes YOUR turn
     playYourTurn() {
-      const ctx = this.ensure();
+      const ctx = this.ensure(true);
       if (!ctx) return;
       const notes = [783.99, 1046.5]; // G5 -> C6 crisp bell alert
       notes.forEach((freq, i) => {
@@ -1487,7 +1517,7 @@
     }
     // 3-stage escalating countdown tick: level 1 (15-11s soft), 2 (10-6s medium), 3 (5-1s max)
     playTick(level = 1) {
-      const ctx = this.ensure();
+      const ctx = this.ensure(true);
       if (!ctx) return;
       const now = ctx.currentTime;
       const cfg = level === 3
@@ -1629,7 +1659,7 @@
   const HAND_NAMES_FA = [
     'های کاردِ کاکو وِلِش کُ (High Card)',
     'یه پِرِ دمِ دستی (One Pair)',
-    'دو پِرِ خراااب (Two Pair)',
+    'دو پِرِ مشتی (Two Pair)',
     'سِتِ سه‌تُ عامو (Three of a Kind)',
     'استریتِ ردیفِ شیرازی (Straight)',
     'رنگِ بچه زِرنگ (Flush)',
@@ -1928,6 +1958,9 @@
     if (!st || typeof st !== 'object') return st;
     if (Array.isArray(st.communityCards)) {
       st.communityCards = st.communityCards.map(normServerCard);
+    }
+    if (st.lastHandSummary && Array.isArray(st.lastHandSummary.communityCards)) {
+      st.lastHandSummary.communityCards = st.lastHandSummary.communityCards.map(normServerCard);
     }
     if (Array.isArray(st.winningCardIds)) {
       st.winningCardIds = st.winningCardIds.map(normServerCardId);
@@ -2361,7 +2394,7 @@
 
     setTimeout(() => {
       bubble.remove();
-    }, 4050);
+    }, 4850);
   }
 
   function updateReactionCooldownUI() {
@@ -2640,7 +2673,7 @@
       wrapper.classList.add('table-shake-fx');
       setTimeout(() => wrapper.classList.remove('table-shake-fx'), 620);
     }
-    try { if (navigator.vibrate) navigator.vibrate([70, 35, 110]); } catch (e) {}
+    // Vibration removed for lighter cross-platform performance
 
     // Bias banner toward player's avatar so consecutive All-Ins stay separated & ordered
     let bx = 50;
@@ -2687,6 +2720,9 @@
     turnTimerInterval = setInterval(() => {
       if (!gameState) return;
       updateTurnTimerVisual();
+      if (gameState.config && (gameState.config.doubleMode === 'time' || gameState.config.doubleMode === 'minutes')) {
+        updateBlindsHud();
+      }
 
       // Host / Offline auto-action on timeout
       if (netMode !== 'client' && gameState.turnSeat !== -1 && gameState.phase !== 'SHOWDOWN' && gameState.phase !== 'WAITING') {
@@ -4978,9 +5014,9 @@
     if (gameState.config.doubleMode === 'hands') {
       iconEl.textContent = '🃏';
       timerEl.textContent = `${gameState.handsUntilDouble} دست تا ×۲`;
-    } else if (gameState.config.doubleMode === 'minutes') {
+    } else if (gameState.config.doubleMode === 'minutes' || gameState.config.doubleMode === 'time') {
       iconEl.textContent = '⏱';
-      const leftMs = Math.max(0, gameState.nextBlindTime - Date.now());
+      const leftMs = Math.max(0, (gameState.nextBlindTime || 0) - Date.now());
       const mins = Math.floor(leftMs / 60000);
       const secs = Math.floor((leftMs % 60000) / 1000);
       timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} تا ×۲`;
@@ -5016,28 +5052,53 @@
       dimOverlay.classList.toggle('opacity-0', !isShowdownSpotlight);
     }
 
+    const lastHandBtn = document.getElementById('btn-last-hand-log');
+    if (lastHandBtn) {
+      lastHandBtn.classList.toggle('hidden', !gameState.lastHandSummary);
+    }
+
     const statusBanner = document.getElementById('table-status-banner');
     if (gameState.phase === 'SHOWDOWN') {
-      statusBanner.className = 'z-30 mt-2 px-3.5 sm:px-4 py-2 rounded-2xl bg-black/88 border border-amber-400/75 text-xs sm:text-sm font-black text-white text-center max-w-[94%] sm:max-w-[84%] whitespace-normal break-words leading-relaxed shadow-[0_0_28px_rgba(251,191,36,0.35)] transition-all';
-      const raw = String(gameState.statusText || '');
-      const parts = raw.split(' — ');
-      let topLine = escapeHtmlSafe(parts[0] || raw);
-      const bottomLine = parts.length > 1 ? escapeHtmlSafe(parts.slice(1).join(' — ')) : '';
-      // Color-code each winner's name with their unique seat color
-      if (Array.isArray(gameState.winnerIds) && gameState.winnerIds.length > 0) {
-        const winnersSorted = gameState.winnerIds
-          .map(id => gameState.players.find(p => p.id === id))
-          .filter(Boolean)
-          .sort((a, b) => b.name.length - a.name.length);
-        for (const wp of winnersSorted) {
-          const safeN = escapeHtmlSafe(wp.name);
-          const col = getSeatNameColor(wp.seatIndex);
-          topLine = topLine.replace(safeN, `<span style="color:${col};" class="font-black">${safeN}</span>`);
+      statusBanner.className = 'z-30 mt-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl bg-black/90 border border-amber-400/75 text-[11px] sm:text-xs font-black text-white text-center max-w-[92%] sm:max-w-[78%] shadow-[0_0_24px_rgba(251,191,36,0.32)] transition-all';
+      const potRes = Array.isArray(gameState.potResults) ? gameState.potResults : [];
+      if (potRes.length > 0 && !gameState.winByFold) {
+        const rowsHtml = potRes.map((pr, idx) => {
+          const divider = idx > 0 ? 'border-t border-white/15 pt-1 mt-1' : '';
+          const potTag = potRes.length > 1
+            ? `<span class="text-[10px] font-mono text-amber-300/90 shrink-0" dir="ltr">${escapeHtmlSafe(pr.label)}</span>`
+            : (pr.isSplit ? `<span class="text-[10px] font-mono text-sky-300 shrink-0" dir="ltr">🤝 Split</span>` : `<span>🏆</span>`);
+          const wLines = (pr.winners || []).map(w => {
+            const col = getSeatNameColor(w.seatIndex || 0);
+            return `<div class="flex items-center justify-center flex-wrap gap-x-1.5 gap-y-0.5 leading-snug">
+              ${potTag}
+              <span style="color:${col};" class="font-black">${escapeHtmlSafe(w.name)}</span>
+              <span class="font-mono text-emerald-300 font-black" dir="ltr">+${Number(w.amount || 0).toLocaleString()}</span>
+              <span class="text-amber-200/95 font-bold text-[10px] sm:text-[11px]" dir="ltr">— ${escapeHtmlSafe(w.handEn || '')}</span>
+            </div>`;
+          }).join('');
+          return `<div class="${divider}">${wLines}</div>`;
+        }).join('');
+        statusBanner.innerHTML = rowsHtml;
+      } else {
+        const raw = String(gameState.statusText || '');
+        const parts = raw.split(' — ');
+        let topLine = escapeHtmlSafe(parts[0] || raw);
+        const bottomLine = parts.length > 1 ? escapeHtmlSafe(parts.slice(1).join(' — ')) : '';
+        if (Array.isArray(gameState.winnerIds) && gameState.winnerIds.length > 0) {
+          const winnersSorted = gameState.winnerIds
+            .map(id => gameState.players.find(p => p.id === id))
+            .filter(Boolean)
+            .sort((a, b) => b.name.length - a.name.length);
+          for (const wp of winnersSorted) {
+            const safeN = escapeHtmlSafe(wp.name);
+            const col = getSeatNameColor(wp.seatIndex);
+            topLine = topLine.replace(safeN, `<span style="color:${col};" class="font-black">${safeN}</span>`);
+          }
         }
+        statusBanner.innerHTML = bottomLine
+          ? `<div class="leading-snug">${topLine}</div><div class="text-[10px] sm:text-xs font-extrabold text-amber-300 mt-0.5 leading-snug" dir="ltr">${bottomLine}</div>`
+          : `<div class="leading-snug">${topLine}</div>`;
       }
-      statusBanner.innerHTML = bottomLine
-        ? `<div class="leading-snug">${topLine}</div><div class="text-[11px] sm:text-xs font-extrabold text-amber-300 mt-0.5 leading-snug">${bottomLine}</div>`
-        : `<div class="leading-snug">${topLine}</div>`;
       if ((gameState.nextHandDeadline || gameState.showCardsDeadline || gameState.rebuyDeadline) && !nextHandCountdownInterval) ensureNextHandCountdownTicker();
     } else {
       statusBanner.textContent = gameState.statusText;
@@ -5151,7 +5212,7 @@
         } else {
           seatsHtml += `
             <div class="seat-node" style="left:${pos.x}%; top:${pos.y}%;">
-              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-dashed border-amber-400/25 bg-black/35 flex items-center justify-center text-[10px] text-gray-400">
+              <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-dashed border-amber-400/25 bg-black/35 flex items-center justify-center text-center leading-tight px-1 text-[10px] text-gray-400">
                 صندلی خالی
               </div>
             </div>
@@ -5288,7 +5349,7 @@
       const oddsWrap = document.getElementById('win-odds-wrap');
       const oddsPct = document.getElementById('win-odds-pct');
       const oddsBar = document.getElementById('win-odds-bar');
-      if (oddsWrap && gameState.config.showWinOdds && gameState.phase !== 'WAITING') {
+      if (oddsWrap && gameState.config.showWinOdds && gameState.phase !== 'WAITING' && gameState.phase !== 'SHOWDOWN') {
         const activeOpps = gameState.players.filter(p => p.id !== me.id && !p.folded).length;
         if (activeOpps > 0) {
           const pct = estimateWinProbability(myCards, gameState.communityCards, activeOpps);
@@ -5347,7 +5408,9 @@
     const showFastFwd = (netMode === 'offline' && !isShowdownOrWait && !isMeAllInLive && activeHumansInHand.length === 0 && activeBotsInHand.length >= 1 && !fastForwardBots);
 
     const bustedMidHand = !!(me && me.chips <= 0 && !isShowdownOrWait && !isMeAllInLive && (me.folded || !(me.holeCards && me.holeCards.length === 2)));
-    if (isShowdownOrWait || showFastFwd || bustedMidHand) {
+    const allInPill = document.getElementById('allin-wait-pill');
+    if (allInPill) allInPill.classList.toggle('hidden', !isMeAllInLive);
+    if (isShowdownOrWait || showFastFwd || bustedMidHand || isMeAllInLive) {
       betControls.classList.add('hidden');
       postHandControls.classList.remove('hidden');
       postHandControls.classList.add('flex');
@@ -5582,7 +5645,24 @@
     const listEl = document.getElementById('stats-players-list');
     const handsEl = document.getElementById('stats-hands-count');
 
-    const sorted = [...gameState.players].sort((a, b) => b.chips - a.chips || (ensurePlayerStats(b).wins - ensurePlayerStats(a).wins));
+    const statsMap = new Map();
+    if (Array.isArray(gameState.sessionStats)) {
+      for (const s of gameState.sessionStats) {
+        if (s && s.id) statsMap.set(s.id, { ...s, stats: { ...(s.stats || {}) } });
+      }
+    }
+    for (const p of gameState.players) {
+      statsMap.set(p.id, {
+        id: p.id,
+        name: p.name,
+        avatar: p.avatar,
+        chips: p.chips,
+        seatIndex: p.seatIndex,
+        isSeated: true,
+        stats: { ...ensurePlayerStats(p) }
+      });
+    }
+    const sorted = [...statsMap.values()].sort((a, b) => b.chips - a.chips || (ensurePlayerStats(b).wins - ensurePlayerStats(a).wins));
     const maxChips = Math.max(1, ...sorted.map(p => p.chips));
 
     const maxR = gameState.config.maxRebuys ?? 1;
@@ -5646,7 +5726,7 @@
               <img src="${p.avatar}" alt="${p.name}" class="w-8 h-8 rounded-full object-cover border border-amber-400/50 shrink-0" />
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-white truncate">${p.name}</div>
-                <div class="text-[10px] text-gray-400 truncate">${st.bestHandName ? `بهترین دست: ${st.bestHandName}` : 'در حال بازی'}</div>
+                <div class="text-[10px] text-gray-400 truncate">${st.bestHandName ? `بهترین دست: <bdi dir="ltr" class="text-amber-200/90 font-semibold">${escapeHtmlSafe(st.bestHandName)}</bdi>` : (p.isSeated === false ? 'خارج شده / تماشاگر' : 'در حال بازی')}</div>
               </div>
             </div>
             <div class="text-left shrink-0">
@@ -5859,35 +5939,81 @@
     });
 
     // Populate Shirazi reactions list (dynamically shows entry/rebuy specials on hand 1 or after rebuy)
+    const REACTION_CATS = [
+      {
+        id: 'bluff', label: '🎭 بلوف',
+        items: [
+          { text: 'بلوف نزن کاکو!', emoji: '😏' },
+          { text: 'دستت روئه!', emoji: '👀' },
+          { text: 'آل-این بده ببینیم!', emoji: '🔥' },
+          { text: 'بوی بلوف میاد...', emoji: '🕵️' },
+          { text: 'رِیز بدم بترسی؟', emoji: '😎' },
+          { text: 'کوسه اومد تو میز!', emoji: '🦈' }
+        ]
+      },
+      {
+        id: 'rage', label: '🤬 کل‌کل',
+        items: [
+          { text: 'اَی کثاااافت...', emoji: '🤬' },
+          { text: 'حموم واجبم...', emoji: '🚿' },
+          { text: 'گَندِش بزنن!', emoji: '🤦‍♂️' },
+          { text: 'عجب بدشانسی!', emoji: '😱' },
+          { text: 'ریور نابودم کرد!', emoji: '😭' },
+          { text: 'باورم نمیشه!', emoji: '🤯' }
+        ]
+      },
+      {
+        id: 'hurry', label: '⏱ عجله',
+        items: [
+          { text: 'نوبتته کاکو!', emoji: '⏰' },
+          { text: 'پیر شدیم، بازی کُ!', emoji: '👴' },
+          { text: 'چاییت یخ کرد!', emoji: '☕' },
+          { text: 'جون بکن دیگه!', emoji: '⚡' }
+        ]
+      },
+      {
+        id: 'friendly', label: '🤝 رفاقتی',
+        items: [
+          { text: 'نوش جونت!', emoji: '🥂' },
+          { text: 'دمت گرم!', emoji: '👏' },
+          { text: 'باشه برای دست بعد', emoji: '🤝' },
+          { text: 'چه دستی بود!', emoji: '🔥' }
+        ]
+      }
+    ];
+    let activeReactionCat = 'bluff';
+
     function renderReactionList() {
+      const tabsEl = document.getElementById('reaction-tabs');
       const reactList = document.getElementById('reaction-list');
       if (!reactList) return;
-      reactList.innerHTML = '';
-      const curHand = gameState ? (gameState.handNumber || 0) : 0;
-      const isFirstHandEntry = curHand <= Math.max(1, myJoinedAtHand);
-      const isFreshRebuy = myLastRebuyHand >= 0 && curHand <= myLastRebuyHand + 1;
 
-      if (!entryTauntUsed && (isFirstHandEntry || isFreshRebuy)) {
-        const badge = document.createElement('div');
-        badge.className = 'col-span-2 text-[10px] font-extrabold text-amber-300 px-1 pt-0.5 flex items-center gap-1';
-        badge.textContent = isFreshRebuy ? '🔥 مخصوص بازگشت با ریبای' : '✨ مخصوص ورود به میز';
-        reactList.appendChild(badge);
-
-        ENTRY_REBUY_REACTIONS.forEach(item => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'px-2 py-2 rounded-xl bg-amber-500/18 hover:bg-amber-500/35 border border-amber-400/55 text-[11px] font-extrabold text-amber-100 text-right flex items-center justify-between gap-1 transition cursor-pointer';
-          b.innerHTML = `<span class="truncate">${item.text}</span><span class="text-sm shrink-0">${item.emoji}</span>`;
-          b.addEventListener('click', () => sendMyReaction(item));
-          reactList.appendChild(b);
+      if (tabsEl) {
+        tabsEl.innerHTML = '';
+        REACTION_CATS.forEach(cat => {
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          const isAct = cat.id === activeReactionCat;
+          tb.className = isAct
+            ? 'py-1.5 px-1 rounded-lg bg-amber-400 text-black text-[10px] font-black shadow transition cursor-pointer whitespace-nowrap'
+            : 'py-1.5 px-1 rounded-lg bg-white/8 hover:bg-white/15 text-gray-300 text-[10px] font-bold transition cursor-pointer whitespace-nowrap';
+          tb.textContent = cat.label;
+          tb.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            activeReactionCat = cat.id;
+            renderReactionList();
+          });
+          tabsEl.appendChild(tb);
         });
       }
 
-      SHIRAZI_REACTIONS.forEach(item => {
+      reactList.innerHTML = '';
+      const catObj = REACTION_CATS.find(c => c.id === activeReactionCat) || REACTION_CATS[0];
+      catObj.items.forEach(item => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'px-2 py-2 rounded-xl bg-white/8 hover:bg-amber-500/25 border border-white/10 hover:border-amber-400/50 text-[11px] font-bold text-gray-100 text-right flex items-center justify-between gap-1 transition cursor-pointer';
-        b.innerHTML = `<span class="truncate">${item.text}</span><span class="text-sm shrink-0">${item.emoji}</span>`;
+        b.className = 'px-2 py-2 rounded-xl bg-white/8 hover:bg-amber-500/25 border border-white/10 hover:border-amber-400/50 text-[11px] font-bold text-gray-100 text-right flex items-center justify-between gap-1 transition cursor-pointer active:scale-95';
+        b.innerHTML = `<span class="truncate">${item.text}</span><span class="text-base shrink-0">${item.emoji}</span>`;
         b.addEventListener('click', () => sendMyReaction(item));
         reactList.appendChild(b);
       });
@@ -5918,8 +6044,27 @@
       });
     });
 
+    function requireValidPlayerName() {
+      const inp = document.getElementById('player-name-input');
+      const raw = (inp ? inp.value : (userProfile.name || '')).trim();
+      const invalidNames = ['', 'شما', 'نام شما', 'بازیکن', 'کاکو'];
+      if (!raw || raw.length < 2 || invalidNames.includes(raw)) {
+        showToast('اول اسم خودت رو وارد کن کاکو!', 'warn');
+        if (inp) {
+          inp.focus();
+          inp.classList.add('ring-2', 'ring-amber-400');
+          setTimeout(() => inp.classList.remove('ring-2', 'ring-amber-400'), 2000);
+        }
+        return false;
+      }
+      userProfile.name = raw;
+      saveProfile();
+      return true;
+    }
+
     // Main Lobby buttons
     document.getElementById('btn-start-bots').addEventListener('click', () => {
+      if (!requireValidPlayerName()) return;
       sfx.ensure();
       startOfflineBots();
     });
@@ -5934,10 +6079,12 @@
       });
     }
     document.getElementById('btn-create-online').addEventListener('click', () => {
+      if (!requireValidPlayerName()) return;
       sfx.ensure();
       startHostOnline();
     });
     document.getElementById('btn-join-online').addEventListener('click', () => {
+      if (!requireValidPlayerName()) return;
       sfx.ensure();
       joinOnlineRoom(document.getElementById('join-room-input').value);
     });
@@ -6396,11 +6543,86 @@
       });
     }
 
-    // Header buttons
+    // Header 3-state Sound button: 🔊 All -> 🔔 Turn & 15s only -> 🔇 Mute
     document.getElementById('btn-sound').addEventListener('click', (e) => {
-      sfx.muted = !sfx.muted;
-      e.currentTarget.textContent = sfx.muted ? '🔇' : '🔊';
+      const btn = e.currentTarget;
+      if (sfx.soundMode === 'all') {
+        sfx.soundMode = 'turn';
+        sfx.muted = false;
+        btn.textContent = '🔔';
+        btn.title = 'فقط صدای نوبت خودت و ۱۵ ثانیه آخر';
+        showToast('🔔 فقط صدای نوبت خودت و ۱۵ ثانیه آخر فعاله', 'info');
+      } else if (sfx.soundMode === 'turn') {
+        sfx.soundMode = 'mute';
+        sfx.muted = true;
+        btn.textContent = '🔇';
+        btn.title = 'سایلنت کامل';
+        showToast('🔇 صدا کاملاً خاموش شد', 'info');
+      } else {
+        sfx.soundMode = 'all';
+        sfx.muted = false;
+        btn.textContent = '🔊';
+        btn.title = 'همه صداها فعال';
+        showToast('🔊 همه صداهای بازی فعاله', 'info');
+      }
     });
+
+    // Track fullscreen state on <body> for Chrome bottom banner clearance & taller felt
+    const syncFsBodyClass = () => {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      document.body.classList.toggle('is-fullscreen', isFs);
+      if (gameState) setTimeout(() => renderTable(), 120);
+    };
+    document.addEventListener('fullscreenchange', syncFsBodyClass);
+    document.addEventListener('webkitfullscreenchange', syncFsBodyClass);
+
+    // Mini Last-Hand Log modal handlers
+    const lastHandModal = document.getElementById('last-hand-modal');
+    const lastHandBtnEl = document.getElementById('btn-last-hand-log');
+    if (lastHandBtnEl && lastHandModal) {
+      lastHandBtnEl.addEventListener('click', () => {
+        const lh = gameState && gameState.lastHandSummary;
+        if (!lh) return;
+        const titleEl = document.getElementById('last-hand-title');
+        const boardEl = document.getElementById('last-hand-board');
+        const resEl = document.getElementById('last-hand-results');
+        if (titleEl) titleEl.textContent = `📜 خلاصه دست #${lh.handNumber || ''}`;
+        if (boardEl) {
+          const cards = Array.isArray(lh.communityCards) ? lh.communityCards : [];
+          boardEl.innerHTML = cards.length > 0
+            ? cards.map(c => renderCardHTML(c, 'sm', false, 'lh_')).join('')
+            : '<span class="text-xs text-gray-400">قبل از فلاپ تموم شد</span>';
+        }
+        if (resEl) {
+          const prs = Array.isArray(lh.potResults) ? lh.potResults : [];
+          if (prs.length > 0) {
+            resEl.innerHTML = prs.map(pr => {
+              const lines = (pr.winners || []).map(w => `
+                <div class="flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5">
+                  <div class="min-w-0">
+                    <span class="text-[10px] font-mono text-amber-300" dir="ltr">${escapeHtmlSafe(pr.label)}</span>
+                    <div class="font-black text-white truncate">${escapeHtmlSafe(w.name)}</div>
+                  </div>
+                  <div class="text-left shrink-0" dir="ltr">
+                    <div class="font-mono font-black text-emerald-300">+${Number(w.amount || 0).toLocaleString()}</div>
+                    <div class="text-[10px] text-amber-200">${escapeHtmlSafe(w.handEn || '')}</div>
+                  </div>
+                </div>
+              `).join('');
+              return lines;
+            }).join('');
+          } else {
+            resEl.innerHTML = `<div class="text-center text-amber-200 font-bold">${escapeHtmlSafe(lh.statusText || '')}</div>`;
+          }
+        }
+        lastHandModal.classList.remove('hidden');
+      });
+      const closeLh = document.getElementById('close-last-hand-modal');
+      if (closeLh) closeLh.addEventListener('click', () => lastHandModal.classList.add('hidden'));
+      lastHandModal.addEventListener('click', (e) => {
+        if (e.target === lastHandModal) lastHandModal.classList.add('hidden');
+      });
+    }
     document.getElementById('share-room-btn').addEventListener('click', shareInviteLink);
     document.getElementById('btn-felt-share').addEventListener('click', shareInviteLink);
     document.getElementById('btn-leave-table').addEventListener('click', leaveTable);
@@ -6444,6 +6666,7 @@
           banner.classList.remove('hidden');
           banner.classList.add('flex');
           joinBtn.addEventListener('click', () => {
+            if (!requireValidPlayerName()) return;
             sfx.ensure();
             joinOnlineRoom(window.location.href);
           });
