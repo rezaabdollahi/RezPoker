@@ -5330,9 +5330,12 @@
       ` : '';
 
       const kickPosClass = isLeftSide ? '-bottom-2 -left-2' : '-bottom-2 -right-2';
+      const isOfflineHumanKickable = (!pl.isBot && !isMe && isRoomHost && netMode === 'client' && (pl.disconnected || pl.isOnline === false) && !pl.pendingStandUp);
       const kickBotBtn = (pl.isBot && isRoomHost && !pl.pendingKick) ? `
         <button type="button" data-kick-bot="${pl.id}" class="kick-bot-btn absolute ${kickPosClass} w-[22px] h-[22px] rounded-full bg-red-600 hover:bg-red-500 active:scale-90 text-white text-[11px] font-black flex items-center justify-center shadow-lg border-2 border-zinc-950 z-[45] cursor-pointer pointer-events-auto" title="حذف ربات از میز">✕</button>
-      ` : '';
+      ` : (isOfflineHumanKickable ? `
+        <button type="button" data-kick-offline="${pl.id}" class="kick-offline-btn absolute ${kickPosClass} w-[22px] h-[22px] rounded-full bg-red-700 hover:bg-red-500 active:scale-90 text-white text-[11px] font-black flex items-center justify-center shadow-lg border-2 border-zinc-950 z-[45] cursor-pointer pointer-events-auto" title="بلند کردن بازیکن آفلاین از صندلی">✕</button>
+      ` : '');
 
       const ringClass = isWinner
         ? 'ring-2 ring-yellow-400 shadow-[0_0_24px_rgba(250,204,21,0.9)]'
@@ -6401,6 +6404,15 @@
               }
               syncAndRender();
             }
+          }
+          return;
+        }
+        const kickOffBtn = e.target.closest('.kick-offline-btn');
+        if (kickOffBtn) {
+          e.stopPropagation();
+          const targetId = kickOffBtn.dataset.kickOffline;
+          if (targetId && netMode === 'client') {
+            cfSend({ type: 'kick_offline', playerId: userProfile.id, targetId });
           }
           return;
         }
