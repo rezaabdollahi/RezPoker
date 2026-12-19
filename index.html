@@ -209,7 +209,23 @@
       transition: transform 0.35s ease, filter 0.35s ease, opacity 0.35s ease;
     }
     .playing-card.card-new {
-      animation: cardDeal 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: cardDeal 0.34s cubic-bezier(0.16, 1, 0.3, 1) var(--deal-delay, 0ms) both;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+    }
+    .playing-card.card-deal-hole {
+      animation: cardDealHole 0.26s cubic-bezier(0.2, 0.85, 0.25, 1) var(--deal-delay, 0ms) both;
+      will-change: transform, opacity;
+    }
+    .playing-card.lh-win-card {
+      transform: translateY(-4px) scale(1.1) !important;
+      z-index: 20 !important;
+      box-shadow: 0 0 0 2.5px #facc15, 0 0 18px rgba(250, 204, 21, 0.9) !important;
+    }
+    .playing-card.lh-dim-card {
+      opacity: 0.38 !important;
+      filter: brightness(0.6) saturate(0.45) !important;
+      transform: scale(0.93) !important;
     }
 
     .playing-card.sm {
@@ -283,14 +299,24 @@
     @keyframes cardDeal {
       0% {
         opacity: 0;
-        transform: translateY(-28px) scale(0.72) rotateY(75deg);
+        transform: perspective(700px) translate3d(0, -24px, 0) scale(0.8) rotateY(88deg);
       }
-      60% {
+      55% {
         opacity: 1;
       }
       100% {
         opacity: 1;
-        transform: translateY(0) scale(1) rotateY(0deg);
+        transform: perspective(700px) translate3d(0, 0, 0) scale(1) rotateY(0deg);
+      }
+    }
+    @keyframes cardDealHole {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, -18px, 0) scale(0.74) rotate(-5deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
       }
     }
 
@@ -340,9 +366,9 @@
     }
 
     @keyframes allInParticleBurst {
-      0% { opacity: 0.95; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      0% { opacity: 0.95; transform: translate3d(-50%, -50%, 0) scale(1); }
       70% { opacity: 0.85; }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.25) rotate(var(--rot)); }
+      100% { opacity: 0; transform: translate3d(calc(-50% + var(--dx)), calc(-50% + var(--dy)), 0) scale(0.25); }
     }
 
     .allin-particle {
@@ -350,14 +376,14 @@
       pointer-events: none;
       z-index: 44;
       border-radius: 999px;
-      animation: allInParticleBurst var(--dur, 1.2s) cubic-bezier(0.12, 0.72, 0.28, 1) forwards;
+      animation: allInParticleBurst var(--dur, 1.1s) cubic-bezier(0.12, 0.72, 0.28, 1) forwards;
       will-change: transform, opacity;
     }
 
     @keyframes crackMoltenFlash {
-      0% { stroke-opacity: 0.95; filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.95)); }
-      45% { stroke-opacity: 0.55; filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.4)); }
-      100% { stroke-opacity: 0.14; filter: none; }
+      0% { opacity: 1; }
+      45% { opacity: 0.55; }
+      100% { opacity: 0.15; }
     }
 
     .felt-crack-svg {
@@ -367,10 +393,12 @@
       height: 100%;
       pointer-events: none;
       transition: opacity 0.9s ease;
+      contain: strict;
     }
 
     .felt-crack-glow {
-      animation: crackMoltenFlash 2.2s ease-out forwards;
+      animation: crackMoltenFlash 2.0s ease-out forwards;
+      will-change: opacity;
     }
 
     .flying-chip {
@@ -594,7 +622,8 @@
     }
 
     .table-shake-fx {
-      animation: tableShake 0.58s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      animation: tableShake 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+      will-change: transform;
     }
 
     @media (max-width: 640px) {
@@ -1176,19 +1205,19 @@
   </div>
 
   <!-- ==================== MINI LAST-HAND LOG MODAL ==================== -->
-  <div id="last-hand-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer">
-    <div id="last-hand-card" class="bg-zinc-950/95 border border-amber-400/45 rounded-2xl max-w-sm w-full p-4 shadow-2xl cursor-default">
-      <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+  <div id="last-hand-modal" class="hidden fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-start justify-center pt-12 pb-6 px-4 cursor-pointer">
+    <div id="last-hand-card" class="bg-zinc-950/95 border border-amber-400/45 rounded-2xl max-w-sm w-full max-h-[82dvh] flex flex-col p-4 shadow-2xl cursor-default">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10 shrink-0">
         <h3 id="last-hand-title" class="text-sm font-black text-amber-300">📜 خلاصه دست قبلی</h3>
         <button id="close-last-hand-modal" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-gray-300 text-xs cursor-pointer">✕</button>
       </div>
-      <div id="last-hand-board" class="flex items-center justify-center gap-1.5 mb-3"></div>
-      <div id="last-hand-results" class="space-y-1.5 text-xs"></div>
+      <div id="last-hand-board" class="flex items-center justify-center gap-1.5 mb-3 shrink-0"></div>
+      <div id="last-hand-results" class="space-y-1.5 text-xs overflow-y-auto custom-scroll flex-1 min-h-0 pr-0.5"></div>
     </div>
   </div>
 
   <!-- ==================== INSTALL / FREE HOSTING MODAL ==================== -->
-  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="install-modal" class="hidden fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-amber-500/30 rounded-2xl max-w-md w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-base font-extrabold text-amber-300">📱 نصب روی اندروید و بازی در آیفون (رایگان)</h3>
@@ -1213,7 +1242,7 @@
   </div>
 
   <!-- ==================== PROFILE MODAL (IN-GAME QUICK EDIT) ==================== -->
-  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="profile-modal" class="hidden fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-zinc-900 border border-amber-500/30 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-base font-extrabold text-amber-300">👤 ویرایش پروفایل</h3>
@@ -1229,7 +1258,7 @@
   </div>
 
   <!-- ==================== LIVE STATS & CHAMPION OVERLAY ==================== -->
-  <div id="stats-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 cursor-pointer">
+  <div id="stats-modal" class="hidden fixed inset-0 z-[90] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 cursor-pointer">
     <div id="stats-card" class="bg-zinc-950/95 border border-amber-400/40 rounded-3xl max-w-lg w-full max-h-[86dvh] flex flex-col overflow-hidden shadow-[0_20px_70px_rgba(0,0,0,0.9)] cursor-default">
       <!-- Header -->
       <div class="px-4 py-3 bg-gradient-to-l from-emerald-950/90 to-zinc-900 border-b border-amber-400/25 flex items-center justify-between shrink-0">
@@ -1672,8 +1701,59 @@
     { name: 'فاطمه نثا', avatar: makeSvgAvatar('#4c1d95', '#a78bfa', '✨') },
     { name: 'عزت خان', avatar: makeSvgAvatar('#831843', '#f472b6', '💎') },
     { name: 'کلثوم', avatar: makeSvgAvatar('#3f3f46', '#facc15', '🐺') },
-    { name: 'حمزه گویی', avatar: makeSvgAvatar('#92400e', '#fbbf24', '🦁') }
+    { name: 'حمزه گویی', avatar: makeSvgAvatar('#92400e', '#fbbf24', '🦁') },
+    { name: 'سکینه خانم', avatar: makeSvgAvatar('#881337', '#fb7185', '🌹') },
+    { name: 'مهین بانو', avatar: makeSvgAvatar('#581c87', '#e879f9', '👑') },
+    { name: 'پری‌ناز', avatar: makeSvgAvatar('#0f766e', '#2dd4bf', '🦋') },
+    { name: 'زیور خانم', avatar: makeSvgAvatar('#713f12', '#fde047', '💫') },
+    { name: 'اکبر آقا', avatar: makeSvgAvatar('#1e293b', '#94a3b8', '🦅') },
+    { name: 'کاظم قصاب', avatar: makeSvgAvatar('#7f1d1d', '#f87171', '🔥') },
+    { name: 'جواد شیرازی', avatar: makeSvgAvatar('#14532d', '#4ade80', '🍀') },
+    { name: 'منصور خان', avatar: makeSvgAvatar('#312e81', '#818cf8', '🎯') },
+    { name: 'نادر کاکو', avatar: makeSvgAvatar('#78350f', '#fb923c', '⚡') }
   ];
+  const BOT_PERSONALITIES_LOCAL = ['shark', 'maniac', 'caller', 'tricky', 'rock'];
+  let localLastBotChatTs = 0;
+  let localPlayerAggression = {};
+
+  function getStandardBotChatPool(trigger) {
+    const cats = window._STANDARD_REACTION_CATS || [];
+    const byId = (id) => (cats.find(c => c.id === id)?.items) || [];
+    const bluff = byId('bluff');
+    const rage = byId('rage');
+    const friendly = byId('friendly');
+    if (trigger === 'allin') return [...bluff, ...friendly.slice(0, 2), ...rage.slice(0, 1)];
+    if (trigger === 'big_raise') return [...bluff, ...rage.slice(2, 3), ...rage.slice(6, 7)];
+    if (trigger === 'win') return [...friendly, ...rage.slice(8, 9)];
+    if (trigger === 'lose') return [...rage.slice(2, 6), ...rage.slice(9, 10)];
+    return [...bluff, ...rage, ...friendly];
+  }
+
+  function triggerLocalBotChat(trigger, actorId = null, specificBotId = null, forceSelf = false) {
+    if (!gameState || !gameState.config || !gameState.config.allowReactions) return;
+    const pool = getStandardBotChatPool(trigger);
+    if (!pool || pool.length === 0) return;
+    const now = Date.now();
+    const minGap = trigger === 'allin' ? 1200 : 2800;
+    if (now - localLastBotChatTs < minGap) return;
+    const bots = gameState.players.filter(p => p.isBot && (forceSelf ? p.id === specificBotId : p.id !== actorId));
+    if (bots.length === 0) return;
+    const chance = trigger === 'allin' ? 0.92 : (trigger === 'reply' ? 0.38 : (trigger === 'big_raise' ? 0.18 : 1.0));
+    if (Math.random() > chance) return;
+    localLastBotChatTs = now;
+    const shuffled = [...bots].sort(() => Math.random() - 0.5);
+    const count = trigger === 'allin' ? Math.min(shuffled.length, Math.random() < 0.52 ? 2 : 1) : 1;
+    for (let i = 0; i < count; i++) {
+      const speaker = shuffled[i];
+      const item = pool[Math.floor(Math.random() * pool.length)];
+      const delay = (trigger === 'allin' ? 550 : 850) + i * 750 + Math.floor(Math.random() * 650);
+      setTimeout(() => {
+        if (!gameState || !gameState.players.some(p => p.id === speaker.id)) return;
+        showReactionBubble(speaker.id, item.text, item.emoji || '');
+        if (netMode === 'host') broadcastEvent('fx_reaction', { playerId: speaker.id, text: item.text, emoji: item.emoji || '' });
+      }, delay);
+    }
+  }
 
   let userProfile = {
     id: 'u_' + Math.random().toString(36).slice(2, 9),
@@ -2032,8 +2112,29 @@
     if (Array.isArray(st.communityCards)) {
       st.communityCards = st.communityCards.map(normServerCard);
     }
-    if (st.lastHandSummary && Array.isArray(st.lastHandSummary.communityCards)) {
-      st.lastHandSummary.communityCards = st.lastHandSummary.communityCards.map(normServerCard);
+    if (st.lastHandSummary) {
+      if (Array.isArray(st.lastHandSummary.communityCards)) {
+        st.lastHandSummary.communityCards = st.lastHandSummary.communityCards.map(normServerCard);
+      }
+      if (Array.isArray(st.lastHandSummary.winningCardIds)) {
+        st.lastHandSummary.winningCardIds = st.lastHandSummary.winningCardIds.map(normServerCardId);
+      }
+      if (Array.isArray(st.lastHandSummary.potResults)) {
+        for (const pr of st.lastHandSummary.potResults) {
+          if (Array.isArray(pr.winners)) {
+            for (const w of pr.winners) {
+              if (Array.isArray(w.holeCards)) w.holeCards = w.holeCards.map(normServerCard);
+              if (Array.isArray(w.winningCardIds)) w.winningCardIds = w.winningCardIds.map(normServerCardId);
+            }
+          }
+        }
+      }
+      if (Array.isArray(st.lastHandSummary.showdownHands)) {
+        for (const sh of st.lastHandSummary.showdownHands) {
+          if (Array.isArray(sh.holeCards)) sh.holeCards = sh.holeCards.map(normServerCard);
+          if (Array.isArray(sh.winningCardIds)) sh.winningCardIds = sh.winningCardIds.map(normServerCardId);
+        }
+      }
     }
     if (Array.isArray(st.winningCardIds)) {
       st.winningCardIds = st.winningCardIds.map(normServerCardId);
@@ -2535,6 +2636,7 @@
     } else {
       showReactionBubble(userProfile.id, item.text, item.emoji);
       broadcastEvent('fx_reaction', { playerId: userProfile.id, text: item.text, emoji: item.emoji });
+      triggerLocalBotChat('reply', userProfile.id);
     }
   }
 
@@ -2590,14 +2692,17 @@
   function spawnAllInParticles(originX, originY, volRatio) {
     const fxLayer = document.getElementById('fx-layer');
     if (!fxLayer) return;
-    const count = Math.min(68, Math.round(18 + volRatio * 20));
+    const isMobile = window.innerWidth < 640;
+    const maxCap = isMobile ? 26 : 38;
+    const count = Math.min(maxCap, Math.round(14 + volRatio * 12));
     const colors = ['#fef08a', '#facc15', '#f97316', '#ef4444', '#fbbf24', '#ffffff'];
-    const maxDist = Math.round(70 + Math.min(1.6, volRatio) * 75);
+    const maxDist = Math.round(68 + Math.min(1.5, volRatio) * 68);
+    const frag = document.createDocumentFragment();
+    const parts = [];
 
     for (let i = 0; i < count; i++) {
       const part = document.createElement('div');
       part.className = 'allin-particle';
-      // 65% burst from felt center impact, 35% from player banner
       const fromCenter = i < count * 0.65;
       const sx = fromCenter ? (48 + (Math.random() - 0.5) * 10) : originX;
       const sy = fromCenter ? (49 + (Math.random() - 0.5) * 8) : originY;
@@ -2605,23 +2710,23 @@
       const dist = (0.3 + Math.random() * 0.7) * maxDist;
       const dx = Math.cos(angle) * dist;
       const dy = Math.sin(angle) * dist;
-      const size = (3.5 + Math.random() * (4.5 + Math.min(3, volRatio * 1.4))).toFixed(1);
+      const size = (4.5 + Math.random() * (5 + Math.min(3, volRatio * 1.4))).toFixed(1);
       const col = colors[Math.floor(Math.random() * colors.length)];
-      const dur = (0.85 + Math.random() * 0.75).toFixed(2);
+      const dur = (0.8 + Math.random() * 0.65).toFixed(2);
 
       part.style.left = sx + '%';
       part.style.top = sy + '%';
       part.style.width = size + 'px';
       part.style.height = size + 'px';
-      part.style.background = col;
-      part.style.boxShadow = `0 0 ${Math.round(Number(size) * 1.8)}px ${col}`;
+      part.style.background = `radial-gradient(circle, #fff 0%, ${col} 55%, transparent 100%)`;
       part.style.setProperty('--dx', `${dx.toFixed(1)}px`);
       part.style.setProperty('--dy', `${dy.toFixed(1)}px`);
-      part.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 360)}deg`);
       part.style.setProperty('--dur', `${dur}s`);
-      fxLayer.appendChild(part);
-      setTimeout(() => part.remove(), Math.ceil(Number(dur) * 1000) + 120);
+      frag.appendChild(part);
+      parts.push(part);
     }
+    fxLayer.appendChild(frag);
+    setTimeout(() => { for (const p of parts) p.remove(); }, 1600);
   }
 
   function addTableFeltCrack(volRatio) {
@@ -2716,7 +2821,7 @@
       const baseHalfW = 1.15 + Math.min(1.5, effectivePower * 0.55);
       polyCracks += `<polygon points="${buildTaperedCrackPolygon(pts, baseHalfW)}" fill="rgba(2,10,6,0.9)"/>`;
       bevelLines += `<path d="${bevelD}" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="0.55" stroke-linejoin="miter" stroke-linecap="butt"/>`;
-      glowPaths += `<path class="felt-crack-glow" d="${spineD}" fill="none" stroke="#fb923c" stroke-width="${(0.65 + effectivePower * 0.25).toFixed(2)}" stroke-linejoin="miter" stroke-linecap="butt"/>`;
+      glowPaths += `<path d="${spineD}" fill="none" stroke="rgba(251,146,60,0.42)" stroke-width="${(2.4 + effectivePower * 0.6).toFixed(2)}" stroke-linejoin="miter" stroke-linecap="round"/><path d="${spineD}" fill="none" stroke="#fb923c" stroke-width="${(0.75 + effectivePower * 0.25).toFixed(2)}" stroke-linejoin="miter" stroke-linecap="butt"/>`;
     }
 
     const ns = 'http://www.w3.org/2000/svg';
@@ -2726,7 +2831,7 @@
     svg.setAttribute('class', 'felt-crack-svg');
     const baseOpacity = Math.min(0.92, 0.48 + effectivePower * 0.18);
     svg.style.opacity = baseOpacity.toFixed(2);
-    svg.innerHTML = `<polygon points="${corePts.join(' ')}" fill="rgba(2,10,6,0.88)"/>${bevelLines}${polyCracks}${hairlineSplinters}${glowPaths}`;
+    svg.innerHTML = `<polygon points="${corePts.join(' ')}" fill="rgba(2,10,6,0.88)"/>${bevelLines}${polyCracks}${hairlineSplinters}<g class="felt-crack-glow">${glowPaths}</g>`;
     layer.appendChild(svg);
 
     // Bigger or multi all-ins persist 3 hands; smaller ones fade over 2 hands
@@ -3124,6 +3229,18 @@
       }
       animateChipsFlight(p.seatIndex, true, paid);
       broadcastEvent('fx_chip', { seatIndex: p.seatIndex, amount: paid });
+      const ag = localPlayerAggression[p.id] || { raises: 0, riverShoves: 0, bluffScore: 0 };
+      ag.raises += 1;
+      if (p.chips === 0 && (gameState.phase === 'RIVER' || gameState.phase === 'TURN')) {
+        ag.riverShoves += 1;
+        ag.bluffScore = Math.min(1.0, ag.bluffScore + 0.34);
+      } else if (paid >= Math.max(gameState.bigBlind * 3, Math.floor(gameState.pot * 0.5))) {
+        ag.bluffScore = Math.min(1.0, ag.bluffScore + 0.14);
+      } else {
+        ag.bluffScore = Math.min(1.0, ag.bluffScore + 0.06);
+      }
+      localPlayerAggression[p.id] = ag;
+      gameState.lastAggressorId = p.id;
       if (p.chips === 0) {
         p.allIn = true;
         ensurePlayerStats(p).allIns++;
@@ -3131,10 +3248,14 @@
         sfx.playAllIn();
         triggerAllInEffect(p.name, p.seatIndex, p.bet);
         broadcastEvent('fx_allin', { name: p.name, seatIndex: p.seatIndex, amount: p.bet });
+        triggerLocalBotChat('allin', p.id);
       } else {
         p.lastAction = toCall === 0 ? `شرط (${p.bet})` : `ریز به ${p.bet}`;
         sfx.playChip(3);
         broadcastEvent('sound', { name: 'chip' });
+        if (paid >= Math.max(gameState.bigBlind * 3, Math.floor(gameState.pot * 0.45))) {
+          triggerLocalBotChat('big_raise', p.id);
+        }
       }
     }
 
@@ -3151,6 +3272,20 @@
       gameState.showWinnerCards = false;
       gameState.showCardsDeadline = Date.now() + 5500;
       gameState.statusText = `🏆 دس خوش کاکو! ${winner.name} پات ${gameState.pot.toLocaleString()} رو بدون شو کردن زد به جیب!`;
+      gameState.lastHandSummary = {
+        handNumber: gameState.handNumber,
+        communityCards: [...gameState.communityCards],
+        winningCardIds: [],
+        potResults: [{
+          label: 'Main Pot',
+          amount: gameState.pot,
+          isSplit: false,
+          winners: [{ id: winner.id, name: winner.name, seatIndex: winner.seatIndex, amount: gameState.pot, handEn: 'Win by Fold', holeCards: [], winningCardIds: [] }]
+        }],
+        showdownHands: [],
+        statusText: gameState.statusText,
+        winByFold: true
+      };
       gameState.phase = 'SHOWDOWN';
       setTurnTo(-1);
       animateChipsFlight(-1, false, gameState.pot, winner.seatIndex);
@@ -3229,6 +3364,9 @@
   function resolveShowdown() {
     if (phaseTimer) { clearTimeout(phaseTimer); phaseTimer = null; }
     gameState.phase = 'SHOWDOWN';
+    gameState.winByFold = false;
+    gameState.showWinnerCards = true;
+    gameState.showCardsDeadline = 0;
     setTurnTo(-1);
 
     const contenders = gameState.players.filter(p => isActiveInHand(p));
@@ -3243,6 +3381,8 @@
       .map(p => ({ player: p, remaining: p.totalBet }));
 
     const wonAmounts = new Map();
+    const rawPotResults = [];
+    let contestedPotsCount = 0;
     let bestOverallScore = -1;
     let bestHandName = '';
     let bestCardIds = [];
@@ -3261,13 +3401,19 @@
 
       const eligibleContenders = contenders.filter(p => eligibleIds.has(p.id));
       if (eligibleContenders.length === 0) {
-        // Refund orphaned slice (e.g., if highest bettor disconnected/auto-folded) so chips are 100% conserved
         for (const c of positive) {
           c.player.chips += minSlice;
         }
         continue;
       }
 
+      // Uncontested excess chips (single player had more chips than everyone else): refund quietly
+      if (positive.length === 1 && eligibleContenders.length === 1) {
+        eligibleContenders[0].chips += slicePot;
+        continue;
+      }
+
+      contestedPotsCount++;
       let maxScore = -1;
       for (const p of eligibleContenders) {
         const ev = evalMap.get(p.id);
@@ -3280,6 +3426,7 @@
         .sort((a, b) => distDealer(a.seatIndex) - distDealer(b.seatIndex));
       const share = Math.floor(slicePot / sliceWinners.length);
       let rem = slicePot - share * sliceWinners.length;
+      const potWinners = [];
 
       for (const w of sliceWinners) {
         const gain = share + (rem > 0 ? 1 : 0);
@@ -3287,17 +3434,47 @@
         w.chips += gain;
         wonAmounts.set(w.id, (wonAmounts.get(w.id) || 0) + gain);
         const ev = evalMap.get(w.id);
+        const wCardIds = Array.isArray(ev.cardIds) ? [...ev.cardIds] : [];
         if (ev.score >= bestOverallScore) {
           bestOverallScore = ev.score;
           bestHandName = ev.nameFa;
-          bestCardIds = ev.cardIds;
+          bestCardIds = wCardIds;
         }
+        potWinners.push({
+          id: w.id,
+          name: w.name,
+          seatIndex: w.seatIndex,
+          amount: gain,
+          handEn: ev ? (ev.nameEn || ev.nameFa) : bestHandName,
+          holeCards: Array.isArray(w.holeCards) ? [...w.holeCards] : [],
+          winningCardIds: wCardIds
+        });
+      }
+
+      rawPotResults.push({
+        label: contestedPotsCount === 1 ? 'Main Pot' : (contestedPotsCount === 2 ? 'Side Pot' : `Side Pot #${contestedPotsCount - 1}`),
+        amount: slicePot,
+        isSplit: sliceWinners.length > 1,
+        winners: potWinners
+      });
+    }
+
+    // Merge consecutive pots won by the exact same single winner
+    const potResults = [];
+    for (const pr of rawPotResults) {
+      const last = potResults[potResults.length - 1];
+      if (last && !last.isSplit && !pr.isSplit && last.winners.length === 1 && pr.winners.length === 1 && last.winners[0].id === pr.winners[0].id) {
+        last.amount += pr.amount;
+        last.winners[0].amount += pr.winners[0].amount;
+      } else {
+        potResults.push(pr);
       }
     }
 
     const winnerIds = [...wonAmounts.keys()];
     gameState.winnerIds = winnerIds;
     gameState.winningCardIds = bestCardIds;
+    gameState.potResults = potResults;
 
     // Record showdown / heads-up stats
     const isHeadsUpShowdown = contenders.length === 2;
@@ -3325,6 +3502,32 @@
       .join(' و ');
 
     gameState.statusText = `🏆 دس خوش به ${winnerNames} — ${bestHandName}!`;
+    gameState.lastHandSummary = {
+      handNumber: gameState.handNumber,
+      communityCards: [...gameState.communityCards],
+      winningCardIds: [...bestCardIds],
+      potResults,
+      showdownHands: contenders.map(p => {
+        const pEv = evalMap.get(p.id);
+        return {
+          id: p.id,
+          name: p.name,
+          holeCards: Array.isArray(p.holeCards) ? [...p.holeCards] : [],
+          handEn: pEv ? (pEv.nameEn || pEv.nameFa) : '',
+          winningCardIds: pEv && Array.isArray(pEv.cardIds) ? [...pEv.cardIds] : [],
+          isWinner: winnerIds.includes(p.id)
+        };
+      }),
+      statusText: gameState.statusText,
+      winByFold: false
+    };
+    const wBot = gameState.players.find(p => p.isBot && winnerIds.includes(p.id));
+    const lBot = contenders.find(p => p.isBot && !winnerIds.includes(p.id) && p.totalBet >= gameState.bigBlind * 3);
+    if (wBot && Math.random() < 0.34) triggerLocalBotChat('win', wBot.id, wBot.id, true);
+    else if (lBot && Math.random() < 0.36) triggerLocalBotChat('lose', lBot.id, lBot.id, true);
+    for (const k of Object.keys(localPlayerAggression)) {
+      localPlayerAggression[k].bluffScore = Math.max(0, (localPlayerAggression[k].bluffScore || 0) * 0.86);
+    }
     winnerIds.forEach(wId => {
       const wp = gameState.players.find(pl => pl.id === wId);
       if (wp) {
@@ -3536,70 +3739,126 @@
     }, delay);
   }
 
+  function evaluateLocalBotDraws(hole, board) {
+    if (!board || board.length < 3 || board.length >= 5) return { flushDraw: false, straightDraw: false };
+    const all = [...hole, ...board];
+    const suitCounts = {};
+    for (const c of all) suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1;
+    let flushDraw = false;
+    for (const s of Object.keys(suitCounts)) {
+      if (suitCounts[s] === 4 && hole.some(h => h.suit === s)) { flushDraw = true; break; }
+    }
+    const ranks = Array.from(new Set(all.map(c => c.rank))).sort((a, b) => a - b);
+    if (ranks.includes(14)) ranks.unshift(1);
+    let straightDraw = false;
+    for (let i = 0; i <= ranks.length - 4; i++) {
+      if (ranks[i + 3] - ranks[i] <= 4) {
+        const winSet = new Set(ranks.slice(i, i + 4));
+        if (hole.some(h => winSet.has(h.rank) || (h.rank === 14 && winSet.has(1)))) { straightDraw = true; break; }
+      }
+    }
+    return { flushDraw, straightDraw };
+  }
+
   function makeBotDecision(bot) {
     if (!gameState || bot.seatIndex !== gameState.turnSeat) return;
     const toCall = Math.max(0, gameState.currentBet - bot.bet);
     const bb = Math.max(1, gameState.bigBlind || 100);
-    // Deterministic personality per bot seat: 0=tight, 1=balanced, 2=aggressive
-    const styleIdx = (bot.seatIndex || 0) % 3;
-    const styleAdj = styleIdx === 0 ? -0.06 : (styleIdx === 2 ? 0.06 : 0);
+    const pers = bot.personality || BOT_PERSONALITIES_LOCAL[(bot.seatIndex || 0) % BOT_PERSONALITIES_LOCAL.length];
 
-    // Estimate realistic hand strength (0 to 1)
-    let strength = 0.25;
+    if (bot._moodHand !== gameState.handNumber) {
+      bot._moodHand = gameState.handNumber;
+      bot._handMood = (Math.random() - 0.5) * 0.16;
+      bot._plannedBluff = Math.random() < (pers === 'maniac' ? 0.28 : pers === 'tricky' ? 0.20 : pers === 'shark' ? 0.14 : 0.08);
+    }
+
+    let strength = 0.28;
+    let madePairTier = 0;
+    let hasDraw = false;
+    const [c1, c2] = bot.holeCards;
+
     if (gameState.communityCards.length === 0) {
-      const [c1, c2] = bot.holeCards;
-      const hi = Math.max(c1.rank, c2.rank);
-      const lo = Math.min(c1.rank, c2.rank);
+      const hi = Math.max(c1.rank, c2.rank), lo = Math.min(c1.rank, c2.rank);
       const suited = c1.suit === c2.suit;
       const gap = hi - lo;
       if (c1.rank === c2.rank) {
-        if (hi >= 12) strength = 0.88 + (hi - 12) * 0.05; // QQ, KK, AA
-        else if (hi >= 9) strength = 0.72 + (hi - 9) * 0.04; // 99-JJ
-        else strength = 0.48 + (hi / 14) * 0.18; // 22-88
-      } else if (hi === 14 && lo >= 12) {
-        strength = suited ? 0.86 : 0.78; // AK, AQ
-      } else if (hi === 14 && lo >= 10) {
-        strength = suited ? 0.70 : 0.58; // AJ, AT
-      } else if (hi >= 12 && lo >= 11) {
-        strength = suited ? 0.68 : 0.56; // KQ, KJ, QJ
-      } else if (suited && gap <= 2 && hi >= 7) {
-        strength = 0.46 + (hi / 14) * 0.10; // Suited connectors
-      } else if (hi === 14) {
-        strength = suited ? 0.48 : 0.36; // Weak Ace
-      } else {
-        strength = 0.16 + (hi / 14) * 0.16 + (suited ? 0.05 : 0);
-      }
+        if (hi >= 12) strength = 0.89 + (hi - 12) * 0.04;
+        else if (hi >= 9) strength = 0.74 + (hi - 9) * 0.04;
+        else strength = 0.54 + (hi / 14) * 0.16;
+        madePairTier = hi >= 10 ? 2 : 1;
+      } else if (hi === 14 && lo >= 12) { strength = suited ? 0.87 : 0.79; madePairTier = 2; }
+      else if (hi === 14 && lo >= 10) { strength = suited ? 0.72 : 0.62; madePairTier = 1; }
+      else if (hi >= 12 && lo >= 10) { strength = suited ? 0.69 : 0.59; madePairTier = 1; }
+      else if (suited && gap <= 2 && hi >= 6) { strength = 0.50 + (hi / 14) * 0.10; }
+      else if (hi === 14) { strength = suited ? 0.52 : 0.43; }
+      else { strength = 0.20 + ((hi + lo) / 28) * 0.26 + (suited ? 0.06 : 0); }
     } else {
       const ev = evaluateBestHand([...bot.holeCards, ...gameState.communityCards]);
+      const draws = evaluateLocalBotDraws(bot.holeCards, gameState.communityCards);
+      hasDraw = draws.flushDraw || draws.straightDraw;
+      const drawBonus = gameState.phase === 'FLOP'
+        ? (draws.flushDraw ? 0.18 : 0) + (draws.straightDraw ? 0.13 : 0)
+        : (gameState.phase === 'TURN' ? (draws.flushDraw ? 0.11 : 0) + (draws.straightDraw ? 0.08 : 0) : 0);
+
       if (ev.category === 0) {
-        strength = 0.18; // High card
+        strength = 0.18 + drawBonus;
       } else if (ev.category === 1) {
         const boardMax = Math.max(...gameState.communityCards.map(c => c.rank));
+        const boardRanks = [...gameState.communityCards.map(c => c.rank)].sort((a, b) => b - a);
         const pairRank = (ev.tiebreakers && ev.tiebreakers[0]) ? ev.tiebreakers[0] : 7;
         const holeMatches = bot.holeCards.some(c => c.rank === pairRank);
-        if (!holeMatches) strength = 0.24; // Board pair only
-        else if (pairRank >= boardMax) strength = 0.58 + (pairRank / 14) * 0.10; // Top pair / Overpair
-        else strength = 0.36 + (pairRank / 14) * 0.10; // Mid/Low pair
+        if (!holeMatches) {
+          strength = 0.26 + drawBonus * 0.8;
+          madePairTier = 0;
+        } else if (pairRank >= boardMax) {
+          const kicker = Math.max(c1.rank === pairRank ? c2.rank : c1.rank, 2);
+          strength = 0.66 + (pairRank / 14) * 0.07 + (kicker / 14) * 0.05 + drawBonus * 0.5;
+          madePairTier = 2;
+        } else if (boardRanks.length >= 2 && pairRank >= boardRanks[1]) {
+          strength = 0.52 + (pairRank / 14) * 0.06 + drawBonus * 0.6;
+          madePairTier = 1;
+        } else {
+          strength = 0.40 + (pairRank / 14) * 0.06 + drawBonus * 0.6;
+          madePairTier = 1;
+        }
       } else if (ev.category === 2) {
-        strength = 0.76; // Two pair
+        const bothHolePair = bot.holeCards.every(h => gameState.communityCards.some(b => b.rank === h.rank));
+        strength = bothHolePair ? 0.86 : 0.80;
+        madePairTier = 3;
       } else if (ev.category === 3) {
-        strength = 0.85; // Trips / Set
-      } else if (ev.category >= 4) {
-        strength = Math.min(0.99, 0.90 + (ev.category - 4) * 0.03); // Straight+
+        strength = 0.91;
+        madePairTier = 3;
+      } else {
+        strength = Math.min(0.99, 0.94 + (ev.category - 4) * 0.015);
+        madePairTier = 3;
       }
     }
 
-    const effStrength = Math.max(0.05, Math.min(0.99, strength + styleAdj));
-    const rand = Math.random();
-    const callRatio = toCall / Math.max(1, bot.chips + toCall);
+    const persBias = pers === 'maniac' ? 0.08 : (pers === 'caller' ? 0.05 : (pers === 'rock' ? -0.05 : (pers === 'tricky' ? 0.03 : 0.01)));
+    const eff = Math.max(0.05, Math.min(0.99, strength + persBias + (bot._handMood || 0)));
+    const investedRatio = bot.totalBet / Math.max(1, bot.chips + bot.totalBet);
+    const callRatio = toCall / Math.max(1, bot.chips);
     const potOdds = toCall / Math.max(1, gameState.pot + toCall);
-    const isShortStack = bot.chips <= bb * 5;
-    const isHeavyOrAllIn = callRatio >= 0.45 || toCall >= bb * 10 || toCall >= bot.chips;
+    const isShortStack = bot.chips <= bb * 6;
+    const rand = Math.random();
+
+    const aggInfo = gameState.lastAggressorId ? localPlayerAggression[gameState.lastAggressorId] : null;
+    const oppBluffScore = aggInfo ? (aggInfo.bluffScore || 0) : 0;
+    const isRiverOrTurn = gameState.phase === 'RIVER' || gameState.phase === 'TURN';
+    const isPotCommitted = investedRatio >= 0.34;
 
     if (toCall === 0) {
-      if ((effStrength > 0.68 && rand < 0.72) || (effStrength > 0.48 && rand < 0.24) || (styleIdx === 2 && rand < 0.14)) {
-        const mult = effStrength > 0.82 ? (0.55 + Math.random() * 0.45) : (0.33 + Math.random() * 0.32);
-        const betSize = Math.min(bot.chips, Math.max(bb, Math.floor(gameState.pot * mult)));
+      if (eff >= 0.88 && gameState.phase !== 'RIVER' && (pers === 'tricky' || pers === 'shark') && rand < 0.42) {
+        handlePlayerAction(bot.id, 'check_call');
+        return;
+      }
+      const wantsValueBet = (eff >= 0.64 && rand < 0.72) || (eff >= 0.50 && rand < 0.28);
+      const wantsSemiBluff = hasDraw && rand < (pers === 'maniac' ? 0.62 : 0.38);
+      const wantsPureBluff = bot._plannedBluff && isRiverOrTurn && rand < (pers === 'maniac' ? 0.48 : 0.28);
+      if ((wantsValueBet || wantsSemiBluff || wantsPureBluff) && bot.chips > bb) {
+        const sizeFrac = wantsPureBluff ? (0.55 + Math.random() * 0.40) : (eff >= 0.84 ? (0.55 + Math.random() * 0.55) : (0.35 + Math.random() * 0.35));
+        let betSize = Math.min(bot.chips, Math.max(bb, Math.floor(gameState.pot * sizeFrac)));
+        if (betSize >= bot.chips * 0.78) betSize = bot.chips;
         handlePlayerAction(bot.id, 'raise', bot.bet + betSize);
       } else {
         handlePlayerAction(bot.id, 'check_call');
@@ -3607,16 +3866,24 @@
       return;
     }
 
-    // Facing All-In or massive bet: disciplined fold unless genuinely strong (or desperate short stack)
+    const isHeavyOrAllIn = callRatio >= 0.42 || toCall >= bot.chips || toCall >= Math.max(bb * 8, gameState.pot * 0.85);
     if (isHeavyOrAllIn) {
-      const callThreshold = isShortStack ? 0.46 : (styleIdx === 0 ? 0.74 : (styleIdx === 1 ? 0.67 : 0.60));
-      if (effStrength >= callThreshold) {
-        if (effStrength >= 0.84 && bot.chips > toCall + gameState.minRaise && rand < 0.55) {
-          handlePlayerAction(bot.id, 'raise', bot.bet + bot.chips);
-        } else {
-          handlePlayerAction(bot.id, 'check_call');
-        }
-      } else if (effStrength >= callThreshold - 0.10 && rand < 0.18) {
+      let callThreshold = pers === 'caller' ? 0.54 : (pers === 'maniac' ? 0.58 : (pers === 'rock' ? 0.68 : 0.61));
+      if (isPotCommitted) callThreshold -= 0.14;
+      if (isShortStack) callThreshold -= 0.14;
+      if (isRiverOrTurn && oppBluffScore > 0.15) callThreshold -= Math.min(0.20, oppBluffScore * 0.24);
+
+      if (madePairTier >= 3) {
+        if (bot.chips > toCall + gameState.minRaise && rand < 0.55) handlePlayerAction(bot.id, 'raise', bot.bet + bot.chips);
+        else handlePlayerAction(bot.id, 'check_call');
+        return;
+      }
+      if (eff >= callThreshold) {
+        if (eff >= 0.86 && bot.chips > toCall + gameState.minRaise && rand < 0.5) handlePlayerAction(bot.id, 'raise', bot.bet + bot.chips);
+        else handlePlayerAction(bot.id, 'check_call');
+      } else if (madePairTier >= 1 && (isPotCommitted || oppBluffScore >= 0.28 || pers === 'caller') && rand < (0.35 + oppBluffScore * 0.35)) {
+        handlePlayerAction(bot.id, 'check_call');
+      } else if (hasDraw && gameState.phase === 'FLOP' && potOdds < 0.36 && rand < 0.55) {
         handlePlayerAction(bot.id, 'check_call');
       } else {
         handlePlayerAction(bot.id, 'fold');
@@ -3624,19 +3891,21 @@
       return;
     }
 
-    // Normal bet / raise facing bot
-    if (effStrength < potOdds + 0.12 && callRatio > 0.10 && rand < 0.85) {
-      handlePlayerAction(bot.id, 'fold');
-    } else if (effStrength > 0.76 && rand < 0.45 && bot.chips > toCall + gameState.minRaise) {
-      const raiseTo = gameState.currentBet + Math.max(gameState.minRaise, Math.floor(gameState.pot * 0.5));
-      handlePlayerAction(bot.id, 'raise', raiseTo);
-    } else if (effStrength < 0.35 && callRatio > 0.15 && rand < 0.75) {
-      handlePlayerAction(bot.id, 'fold');
+    const effectiveNeeded = potOdds + (pers === 'rock' ? 0.08 : (pers === 'caller' ? -0.06 : 0.02)) - (isPotCommitted ? 0.10 : 0) - Math.min(0.10, oppBluffScore * 0.12);
+    if (eff < effectiveNeeded && !hasDraw && toCall > bb * 1.5 && rand < 0.78) {
+      if (bot._plannedBluff && callRatio < 0.22 && bot.chips > toCall + gameState.minRaise && rand < 0.20) {
+        handlePlayerAction(bot.id, 'raise', gameState.currentBet + Math.max(gameState.minRaise, Math.floor(gameState.pot * 0.65)));
+      } else {
+        handlePlayerAction(bot.id, 'fold');
+      }
+    } else if (eff >= 0.78 && bot.chips > toCall + gameState.minRaise && rand < (pers === 'tricky' && gameState.phase !== 'RIVER' ? 0.28 : 0.52)) {
+      handlePlayerAction(bot.id, 'raise', gameState.currentBet + Math.max(gameState.minRaise, Math.floor(gameState.pot * (0.5 + Math.random() * 0.45))));
+    } else if ((hasDraw || (eff >= 0.58 && pers === 'maniac')) && bot.chips > toCall + gameState.minRaise && rand < 0.22) {
+      handlePlayerAction(bot.id, 'raise', gameState.currentBet + Math.max(gameState.minRaise, Math.floor(gameState.pot * 0.55)));
     } else {
       handlePlayerAction(bot.id, 'check_call');
     }
   }
-
   /* =========================================================
      9. REAL-TIME ONLINE MULTIPLAYER (MQTT OVER WSS · ZERO SERVER COST)
      ========================================================= */
@@ -4901,15 +5170,18 @@
     });
 
     const botCount = appConfig.maxSeats - 1;
+    const shuffledBots = [...BOT_PROFILES].sort(() => Math.random() - 0.5);
+    const availSeats = Array.from({ length: botCount }, (_, idx) => idx + 1).sort(() => Math.random() - 0.5);
     for (let i = 0; i < botCount; i++) {
-      const bp = BOT_PROFILES[i % BOT_PROFILES.length];
+      const bp = shuffledBots[i % shuffledBots.length];
       gameState.players.push({
-        id: 'bot_' + i,
+        id: 'bot_' + i + '_' + Math.floor(Math.random() * 999),
         name: bp.name,
         avatar: bp.avatar,
         chips: appConfig.startingChips,
-        seatIndex: i + 1,
+        seatIndex: availSeats[i],
         isBot: true,
+        personality: BOT_PERSONALITIES_LOCAL[Math.floor(Math.random() * BOT_PERSONALITIES_LOCAL.length)],
         bet: 0, totalBet: 0, folded: false, allIn: false, hasActed: false,
         holeCards: [], lastAction: '', peerId: 'BOT'
       });
@@ -5064,24 +5336,42 @@
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
-  function renderCardHTML(card, sizeClass = '', isWinner = false, keyPrefix = '') {
+  function renderCardHTML(card, sizeClass = '', isWinner = false, keyPrefix = '', opts = null) {
+    const dealDelayMs = (opts && typeof opts.dealDelayMs === 'number') ? opts.dealDelayMs : 0;
+    const dealMode = (opts && opts.dealMode) ? opts.dealMode : 'comm';
+    const forceHighlight = (opts && opts.forceHighlight) ? opts.forceHighlight : null;
     if (!card) {
-      return `<div class="playing-card card-back ${sizeClass}"></div>`;
+      const backKey = opts && opts.backAnimKey ? opts.backAnimKey : '';
+      let backAnimCls = '';
+      if (backKey && !renderedCardIds.has(backKey)) {
+        renderedCardIds.add(backKey);
+        backAnimCls = 'card-deal-hole';
+      }
+      const delayStyle = (backAnimCls && dealDelayMs > 0) ? ` style="--deal-delay:${dealDelayMs}ms"` : '';
+      return `<div class="playing-card card-back ${sizeClass} ${backAnimCls}"${delayStyle}></div>`;
     }
     const animKey = keyPrefix + card.id;
-    const isNew = !renderedCardIds.has(animKey);
+    const isNew = !forceHighlight && !renderedCardIds.has(animKey);
     if (isNew) renderedCardIds.add(animKey);
 
     const isRed = card.suit === 'hearts' || card.suit === 'diamonds';
-    const hasShowdownWinners = !!(gameState && gameState.phase === 'SHOWDOWN' && Array.isArray(gameState.winningCardIds) && gameState.winningCardIds.length > 0);
-    const winCls = isWinner ? 'winner-card' : (hasShowdownWinners ? 'dim-card' : '');
-    const newCls = isNew ? 'card-new' : '';
+    let winCls = '';
+    if (forceHighlight === 'win') {
+      winCls = 'lh-win-card';
+    } else if (forceHighlight === 'dim') {
+      winCls = 'lh-dim-card';
+    } else {
+      const hasShowdownWinners = !!(gameState && gameState.phase === 'SHOWDOWN' && Array.isArray(gameState.winningCardIds) && gameState.winningCardIds.length > 0);
+      winCls = isWinner ? 'winner-card' : (hasShowdownWinners ? 'dim-card' : '');
+    }
+    const newCls = isNew ? (dealMode === 'hole' ? 'card-deal-hole' : 'card-new') : '';
+    const delayStyle = (isNew && dealDelayMs > 0) ? ` style="--deal-delay:${dealDelayMs}ms"` : '';
     const rName = SVG_RANK_NAMES[card.rank] || String(card.rank);
     const cdnUrl = `https://cdn.jsdelivr.net/gh/hayeah/playing-cards-assets@master/svg-cards/${rName}_of_${card.suit}.svg`;
     const fallbackUri = getFallbackCardDataUri(card);
 
     return `
-      <div class="playing-card svg-face ${sizeClass} ${isRed ? 'red' : ''} ${winCls} ${newCls}">
+      <div class="playing-card svg-face ${sizeClass} ${isRed ? 'red' : ''} ${winCls} ${newCls}"${delayStyle}>
         <img src="${cdnUrl}" alt="${RANK_LABELS[card.rank]}${SUIT_SYMBOLS[card.suit]}" decoding="sync" loading="eager" draggable="false" onerror="this.onerror=null;this.src='${fallbackUri}'" />
       </div>
     `;
@@ -5232,10 +5522,17 @@
     if (commEl.dataset.sig !== commSig) {
       commEl.dataset.sig = commSig;
       let commHtml = '';
+      let newCommIdx = 0;
       for (let i = 0; i < 5; i++) {
         const c = gameState.communityCards[i];
         if (c) {
-          commHtml += renderCardHTML(c, '', gameState.winningCardIds.includes(c.id), 'comm_');
+          const isBrandNew = !renderedCardIds.has('comm_' + c.id);
+          const delayMs = isBrandNew ? (newCommIdx * 115) : 0;
+          if (isBrandNew) {
+            if (newCommIdx > 0) setTimeout(() => { try { sfx.playDeal(); } catch(e) {} }, delayMs);
+            newCommIdx++;
+          }
+          commHtml += renderCardHTML(c, '', gameState.winningCardIds.includes(c.id), 'comm_', { dealDelayMs: delayMs, dealMode: 'comm' });
         } else {
           commHtml += `<div class="w-[46px] sm:w-[66px] h-[65px] sm:h-[94px] rounded-md sm:rounded-lg border border-dashed border-emerald-300/20 bg-black/15"></div>`;
         }
@@ -5352,10 +5649,15 @@
         const showFace = isMe || (allowShowdownReveal && pl.holeCards.length === 2);
         const c0 = showFace ? pl.holeCards[0] : null;
         const c1 = showFace ? pl.holeCards[1] : null;
+        const activeSeatCount = Math.max(2, gameState.players.filter(p => !p.folded && (p.holeCards.length === 2 || p.hasCards)).length);
+        const dealStep = 42;
+        const d0 = visualIdx * dealStep;
+        const d1 = (activeSeatCount * dealStep) + (visualIdx * dealStep);
+        const hPrefix = 'h' + (gameState.handNumber || 0) + '_seat_' + pl.id + '_';
         cardsHtml = `
           <div class="flex -space-x-2 rtl:space-x-reverse justify-center -mb-2 z-10 relative">
-            ${renderCardHTML(c0, 'sm', c0 && gameState.winningCardIds.includes(c0.id), 'seat_' + pl.id + '_')}
-            ${renderCardHTML(c1, 'sm', c1 && gameState.winningCardIds.includes(c1.id), 'seat_' + pl.id + '_')}
+            ${renderCardHTML(c0, 'sm', c0 && gameState.winningCardIds.includes(c0.id), hPrefix + '0_', { dealDelayMs: d0, dealMode: 'hole', backAnimKey: hPrefix + 'b0' })}
+            ${renderCardHTML(c1, 'sm', c1 && gameState.winningCardIds.includes(c1.id), hPrefix + '1_', { dealDelayMs: d1, dealMode: 'hole', backAnimKey: hPrefix + 'b1' })}
           </div>
         `;
       }
@@ -5548,9 +5850,11 @@
         gameState.winningCardIds.includes(myCards[0].id) + ',' + gameState.winningCardIds.includes(myCards[1].id);
       if (dockCards.dataset.sig !== dockSig) {
         dockCards.dataset.sig = dockSig;
+        const dockRound2Delay = Math.max(2, gameState.players.filter(p => !p.folded && (p.holeCards.length === 2 || p.hasCards)).length) * 42;
+        const dockPrefix = 'h' + (gameState.handNumber || 0) + '_dock_';
         dockCards.innerHTML =
-          renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), 'dock_') +
-          renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), 'dock_');
+          renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), dockPrefix + '0_', { dealDelayMs: 0, dealMode: 'hole' }) +
+          renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), dockPrefix + '1_', { dealDelayMs: dockRound2Delay, dealMode: 'hole' });
       }
       const ev = evaluateBestHand([...myCards, ...gameState.communityCards]);
       handStrengthEl.textContent = ev.nameFa;
@@ -6169,7 +6473,7 @@
     });
 
     // Populate Shirazi reactions list (dynamically shows entry/rebuy specials on hand 1 or after rebuy)
-    const REACTION_CATS = [
+    const REACTION_CATS = window._STANDARD_REACTION_CATS = [
       {
         id: 'bluff', label: '🎭 بلوف',
         items: [
@@ -6352,18 +6656,24 @@
         cfSend({ type: 'add_bot', playerId: userProfile.id });
         return;
       }
-      let seatIdx = -1;
+      const emptySeats = [];
       for (let i = 0; i < gameState.config.maxSeats; i++) {
-        if (!gameState.players.some(p => p.seatIndex === i)) { seatIdx = i; break; }
+        if (!gameState.players.some(p => p.seatIndex === i)) emptySeats.push(i);
       }
-      const bp = BOT_PROFILES[gameState.players.length % BOT_PROFILES.length];
+      const seatIdx = emptySeats.length > 0 ? emptySeats[Math.floor(Math.random() * emptySeats.length)] : -1;
+      if (seatIdx === -1) return;
+      const usedNames = new Set(gameState.players.map(p => p.name));
+      const unusedBots = BOT_PROFILES.filter(b => !usedNames.has(b.name));
+      const pool = unusedBots.length > 0 ? unusedBots : BOT_PROFILES;
+      const bp = pool[Math.floor(Math.random() * pool.length)];
       gameState.players.push({
         id: 'bot_' + Date.now() + '_' + seatIdx,
-        name: bp.name + ' (ربات)',
+        name: bp.name,
         avatar: bp.avatar,
         chips: gameState.config.startingChips,
         seatIndex: seatIdx,
         isBot: true,
+        personality: BOT_PERSONALITIES_LOCAL[Math.floor(Math.random() * BOT_PERSONALITIES_LOCAL.length)],
         bet: 0, totalBet: 0, folded: false, allIn: false, hasActed: false,
         holeCards: [], lastAction: 'آماده', peerId: 'BOT'
       });
@@ -6904,30 +7214,64 @@
         const boardEl = document.getElementById('last-hand-board');
         const resEl = document.getElementById('last-hand-results');
         if (titleEl) titleEl.textContent = `📜 خلاصه دست #${lh.handNumber || ''}`;
+        const lhWinIds = Array.isArray(lh.winningCardIds) ? lh.winningCardIds : [];
+        const hasWinCombo = lhWinIds.length > 0 && !lh.winByFold;
         if (boardEl) {
           const cards = Array.isArray(lh.communityCards) ? lh.communityCards : [];
           boardEl.innerHTML = cards.length > 0
-            ? cards.map(c => renderCardHTML(c, 'sm', false, 'lh_')).join('')
+            ? cards.map(c => {
+                const hl = hasWinCombo ? (lhWinIds.includes(c.id) ? 'win' : 'dim') : null;
+                return renderCardHTML(c, 'sm', false, 'lh_b_', { forceHighlight: hl });
+              }).join('')
             : '<span class="text-xs text-gray-400">قبل از فلاپ تموم شد</span>';
         }
         if (resEl) {
           const prs = Array.isArray(lh.potResults) ? lh.potResults : [];
           if (prs.length > 0) {
-            resEl.innerHTML = prs.map(pr => {
-              const lines = (pr.winners || []).map(w => `
-                <div class="flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5">
-                  <div class="min-w-0">
-                    <span class="text-[10px] font-mono text-amber-300" dir="ltr">${escapeHtmlSafe(pr.label)}</span>
-                    <div class="font-black text-white truncate">${escapeHtmlSafe(w.name)}</div>
+            let html = prs.map(pr => {
+              return (pr.winners || []).map(w => {
+                const wCards = Array.isArray(w.holeCards) ? w.holeCards : [];
+                const wWinSet = Array.isArray(w.winningCardIds) && w.winningCardIds.length > 0 ? w.winningCardIds : lhWinIds;
+                const cardsHtml = wCards.length === 2
+                  ? `<div class="flex items-center gap-1 shrink-0">${wCards.map(c => {
+                      const hl = hasWinCombo ? (wWinSet.includes(c.id) ? 'win' : 'dim') : null;
+                      return renderCardHTML(c, 'sm', false, 'lh_w_', { forceHighlight: hl });
+                    }).join('')}</div>`
+                  : '';
+                return `
+                  <div class="flex items-center justify-between gap-2 bg-amber-500/10 border border-amber-400/35 rounded-xl px-2.5 py-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      ${cardsHtml}
+                      <div class="min-w-0">
+                        <span class="text-[10px] font-mono text-amber-300" dir="ltr">${escapeHtmlSafe(pr.label)}</span>
+                        <div class="font-black text-white truncate">🏆 ${escapeHtmlSafe(w.name)}</div>
+                        <div class="text-[10px] text-amber-200 truncate" dir="ltr">${escapeHtmlSafe(w.handEn || '')}</div>
+                      </div>
+                    </div>
+                    <div class="text-left shrink-0" dir="ltr">
+                      <div class="font-mono font-black text-emerald-300 text-sm">+${Number(w.amount || 0).toLocaleString()}</div>
+                    </div>
                   </div>
-                  <div class="text-left shrink-0" dir="ltr">
-                    <div class="font-mono font-black text-emerald-300">+${Number(w.amount || 0).toLocaleString()}</div>
-                    <div class="text-[10px] text-amber-200">${escapeHtmlSafe(w.handEn || '')}</div>
-                  </div>
-                </div>
-              `).join('');
-              return lines;
+                `;
+              }).join('');
             }).join('');
+
+            const otherShown = (Array.isArray(lh.showdownHands) ? lh.showdownHands : []).filter(sh => !sh.isWinner && Array.isArray(sh.holeCards) && sh.holeCards.length === 2);
+            if (otherShown.length > 0) {
+              html += `<div class="pt-1.5 mt-1.5 border-t border-white/10 space-y-1.5">
+                <div class="text-[10px] text-gray-400 font-bold">سایر دست‌های رو شده:</div>
+                ${otherShown.map(sh => `
+                  <div class="flex items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5 opacity-85">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <div class="flex items-center gap-1 shrink-0 scale-90 origin-right">${sh.holeCards.map(c => renderCardHTML(c, 'sm', false, 'lh_o_', { forceHighlight: null })).join('')}</div>
+                      <span class="font-bold text-gray-200 truncate">${escapeHtmlSafe(sh.name)}</span>
+                    </div>
+                    <span class="text-[10px] text-gray-400 shrink-0" dir="ltr">${escapeHtmlSafe(sh.handEn || '')}</span>
+                  </div>
+                `).join('')}
+              </div>`;
+            }
+            resEl.innerHTML = html;
           } else {
             resEl.innerHTML = `<div class="text-center text-amber-200 font-bold">${escapeHtmlSafe(lh.statusText || '')}</div>`;
           }
