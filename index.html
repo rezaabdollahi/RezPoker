@@ -341,6 +341,7 @@
       inset: -2px;
       border-radius: inherit;
       pointer-events: none;
+      z-index: 1;
       box-shadow: 0 0 0 3.5px #facc15, 0 0 26px rgba(239, 68, 68, 0.95), 0 0 38px rgba(250, 204, 21, 0.7);
       will-change: opacity;
       transform: translateZ(0);
@@ -555,6 +556,7 @@
       inset: -2px;
       border-radius: inherit;
       pointer-events: none;
+      z-index: 1;
       box-shadow: 0 0 0 3.5px #fde047, 0 0 24px rgba(250, 204, 21, 0.9);
       will-change: opacity;
       transform: translateZ(0);
@@ -2365,6 +2367,12 @@
   const TIMEOUT_STEPS_MS = [30000, 15000, 10000, 5000]; // Progressive AFK timer: 30s -> 15s -> 10s -> 5s
   const playerLastSeenAt = {};
   let lastNotifiedTurnKey = '';
+  let pendingActionLock = null;
+  let pendingActionUnlockTimer = null;
+  let callShieldUntil = 0;
+  let lastObservedToCall = 0;
+  let lastObservedCurrentBet = 0;
+  let lastObservedHandPhase = '';
   let gameState = null;
   let botTimer = null;
   let blindTimerInterval = null;
@@ -5778,7 +5786,7 @@
               </div>
             </div>
             ${timerBarHtml}
-            ${isDealer ? `<div class="dealer-btn absolute -top-2 -left-1 !w-5 !h-5 !text-[10px] ${avatarDimClass}">D</div>` : ''}
+            ${isDealer ? `<div class="dealer-btn absolute -top-2.5 -left-2 z-30 shadow-md !w-5 !h-5 !text-[10px] ${avatarDimClass}">D</div>` : ''}
           </div>
           ${isBottomSeat && actionTag ? `<div class="mt-0.5">${actionTag}</div>` : ''}
         </div>
@@ -6043,13 +6051,44 @@
         btnRaise.textContent = 'بت (Bet)';
       }
 
+      const curToCall = (me && isActiveInHand(me) && !me.allIn) ? Math.max(0, gameState.currentBet - me.bet) : 0;
+      const handPhaseKey = `${gameState.handNumber || 0}_${gameState.phase || ''}`;
+
+      if (pendingActionLock) {
+        const lockExpired = (Date.now() - pendingActionLock.sentAt) > 4500;
+        const stateMoved = !isMyTurn
+          || pendingActionLock.handNumber !== (gameState.handNumber || 0)
+          || pendingActionLock.phase !== (gameState.phase || '')
+          || (gameState.turnSeq && pendingActionLock.turnSeq !== gameState.turnSeq);
+        if (lockExpired || stateMoved) {
+          pendingActionLock = null;
+          if (pendingActionUnlockTimer) { clearTimeout(pendingActionUnlockTimer); pendingActionUnlockTimer = null; }
+        }
+      }
+
       if (isMyTurn) {
-        const turnKey = `${gameState.handNumber}_${gameState.phase}_${gameState.turnSeat}_${gameState.turnDeadline}`;
+        const turnKey = `${gameState.handNumber}_${gameState.phase}_${gameState.turnSeat}_${gameState.turnDeadline}_${gameState.turnSeq || 0}`;
+        const betJumped = curToCall > 0 && (
+          (lastObservedHandPhase === handPhaseKey && (lastObservedToCall === 0 || gameState.currentBet > lastObservedCurrentBet))
+          || (lastObservedHandPhase !== handPhaseKey && gameState.phase !== 'PREFLOP')
+        );
         if (turnKey !== lastNotifiedTurnKey) {
           lastNotifiedTurnKey = turnKey;
           sfx.playYourTurn();
+          if (betJumped) {
+            callShieldUntil = Date.now() + 750;
+          }
+        } else if (curToCall > 0 && gameState.currentBet > lastObservedCurrentBet) {
+          callShieldUntil = Date.now() + 750;
         }
-        betControls.classList.remove('opacity-40', 'pointer-events-none');
+
+        if (pendingActionLock) {
+          betControls.classList.remove('opacity-40');
+          betControls.classList.add('opacity-50', 'pointer-events-none');
+          btnCheckCall.textContent = '⏳ در حال ارسال...';
+        } else {
+          betControls.classList.remove('opacity-40', 'opacity-50', 'pointer-events-none');
+        }
 
         const maxTotal = me.bet + me.chips;
         const minLegal = Math.min(maxTotal, gameState.currentBet + gameState.minRaise);
@@ -6066,10 +6105,16 @@
           btnRaise.textContent = sv >= maxTotal ? `🔥 تایید آل-این (${sv.toLocaleString()})` : `✅ تایید شرط (${sv.toLocaleString()})`;
         }
       } else {
+        callShieldUntil = 0;
+        betControls.classList.remove('opacity-50');
         betControls.classList.add('opacity-40', 'pointer-events-none');
         if (window._setRaiseModeUI) window._setRaiseModeUI(false);
         else { raiseRow.classList.add('hidden'); raiseRow.classList.remove('flex'); }
       }
+
+      lastObservedToCall = curToCall;
+      lastObservedCurrentBet = gameState.currentBet || 0;
+      lastObservedHandPhase = handPhaseKey;
     }
   }
 
@@ -6307,8 +6352,64 @@
 
   function sendMyAction(action, amount = 0) {
     sfx.ensure();
+    if (!gameState) return;
+    const me = gameState.players.find(p => p.id === userProfile.id);
+    const isMyTurn = me && gameState.turnSeat === me.seatIndex && ['PREFLOP', 'FLOP', 'TURN', 'RIVER'].includes(gameState.phase);
+    if (!isMyTurn) return;
+
+    // Anti-misclick shield when Check suddenly flips to Call/All-In
+    if (action === 'check_call') {
+      const toCall = Math.max(0, (gameState.currentBet || 0) - (me.bet || 0));
+      if (toCall > 0 && Date.now() < callShieldUntil) {
+        callShieldUntil = 0;
+        const callAmt = Math.min(me.chips, toCall);
+        const btn = document.getElementById('btn-check-call');
+        if (btn) {
+          btn.classList.add('ring-2', 'ring-amber-300', 'scale-[0.98]');
+          setTimeout(() => btn.classList.remove('ring-2', 'ring-amber-300', 'scale-[0.98]'), 650);
+        }
+        showToast(`⚠️ شرط به ${callAmt.toLocaleString()} بالا رفت! برای کال دوباره بزن`, 'warn');
+        return;
+      }
+    }
+
     if (netMode === 'client') {
-      if (!cfSend({ type: 'action', playerId: userProfile.id, action, amount })) {
+      if (pendingActionLock && (Date.now() - pendingActionLock.sentAt) < 4500) {
+        return;
+      }
+      pendingActionLock = {
+        turnSeq: gameState.turnSeq || 0,
+        handNumber: gameState.handNumber || 0,
+        phase: gameState.phase || '',
+        sentAt: Date.now(),
+        action
+      };
+      const betControls = document.getElementById('bet-controls');
+      const btnCheckCall = document.getElementById('btn-check-call');
+      if (betControls) betControls.classList.add('opacity-50', 'pointer-events-none');
+      if (btnCheckCall) btnCheckCall.textContent = '⏳ در حال ارسال...';
+      if (pendingActionUnlockTimer) clearTimeout(pendingActionUnlockTimer);
+      pendingActionUnlockTimer = setTimeout(() => {
+        if (pendingActionLock && (Date.now() - pendingActionLock.sentAt) >= 4400) {
+          pendingActionLock = null;
+          renderUI();
+        }
+      }, 4500);
+
+      const payload = {
+        type: 'action',
+        playerId: userProfile.id,
+        action,
+        amount,
+        handNumber: gameState.handNumber || 0,
+        phase: gameState.phase || '',
+        turnSeq: gameState.turnSeq || 0,
+        expectedBet: gameState.currentBet || 0
+      };
+      if (!cfSend(payload)) {
+        pendingActionLock = null;
+        if (pendingActionUnlockTimer) { clearTimeout(pendingActionUnlockTimer); pendingActionUnlockTimer = null; }
+        renderUI();
         showToast('اتصال لحظه‌ای قطع شد — در حال ارسال مجدد...', 'warn');
         connectCloudflareRoom(roomCode, 'join', appConfig, false);
       }
