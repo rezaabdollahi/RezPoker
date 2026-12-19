@@ -3459,13 +3459,19 @@
       });
     }
 
-    // Merge consecutive pots won by the exact same single winner
+    // Merge consecutive pots won by the exact same winner(s) — including identical split pots!
     const potResults = [];
     for (const pr of rawPotResults) {
       const last = potResults[potResults.length - 1];
-      if (last && !last.isSplit && !pr.isSplit && last.winners.length === 1 && pr.winners.length === 1 && last.winners[0].id === pr.winners[0].id) {
+      const sameWinners = last &&
+        last.winners.length === pr.winners.length &&
+        last.winners.every(lw => pr.winners.some(pw => pw.id === lw.id));
+      if (sameWinners) {
         last.amount += pr.amount;
-        last.winners[0].amount += pr.winners[0].amount;
+        for (const lw of last.winners) {
+          const pw = pr.winners.find(x => x.id === lw.id);
+          if (pw) lw.amount += pw.amount;
+        }
       } else {
         potResults.push(pr);
       }
@@ -7243,7 +7249,7 @@
                     <div class="flex items-center gap-2.5 min-w-0">
                       ${cardsHtml}
                       <div class="min-w-0">
-                        <span class="text-[10px] font-mono text-amber-300" dir="ltr">${escapeHtmlSafe(pr.label)}</span>
+                        <span class="text-[10px] font-mono text-amber-300" dir="ltr">${escapeHtmlSafe(pr.label)}${pr.isSplit ? ' · Split' : ''}</span>
                         <div class="font-black text-white truncate">🏆 ${escapeHtmlSafe(w.name)}</div>
                         <div class="text-[10px] text-amber-200 truncate" dir="ltr">${escapeHtmlSafe(w.handEn || '')}</div>
                       </div>
