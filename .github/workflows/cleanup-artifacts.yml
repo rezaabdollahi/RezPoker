@@ -1,0 +1,46 @@
+name: Cleanup old artifacts
+
+# Keeps the newest artifact of each name (the latest build) and deletes
+# older ones once they are more than 3 days old. Added by Hark for Reza (2026-12-22).
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const KEEP_DAYS = 3;
+            const cutoff = Date.now() - KEEP_DAYS * 24 * 60 * 60 * 1000;
+            const artifacts = await github.paginate(
+              github.rest.actions.listArtifactsForRepo,
+              { owner: context.repo.owner, repo: context.repo.repo, per_page: 100 }
+            );
+            const live = artifacts.filter(a => !a.expired);
+            const newestByName = {};
+            for (const a of live) {
+              const t = new Date(a.created_at).getTime();
+              if (!newestByName[a.name] || t > newestByName[a.name].t) {
+                newestByName[a.name] = { id: a.id, t };
+              }
+            }
+            let deleted = 0;
+            for (const a of live) {
+              const t = new Date(a.created_at).getTime();
+              if (newestByName[a.name].id === a.id) continue;
+              if (t > cutoff) continue;
+              await github.rest.actions.deleteArtifact({
+                owner: context.repo.owner, repo: context.repo.repo, artifact_id: a.id
+              });
+              core.info(`Deleted ${a.name} (${a.id}) from ${a.created_at}`);
+              deleted++;
+            }
+            core.info(`Done. Deleted ${deleted} artifact(s); kept newest of ${Object.keys(newestByName).length} name(s).`);
