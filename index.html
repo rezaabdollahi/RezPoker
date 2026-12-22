@@ -193,108 +193,123 @@
     }
 
     .playing-card.winner-card {
-      transform: scale(1.15) translateY(-5px) !important;
+      transform: scale(1.06) translateY(-4px) !important;
       z-index: 26 !important;
-      box-shadow: 0 0 0 2.5px #facc15, 0 0 22px rgba(250, 204, 21, 0.95) !important;
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease, opacity 0.35s ease;
+      box-shadow: 0 0 0 2.5px #facc15, 0 0 14px rgba(250, 204, 21, 0.85) !important;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease, opacity 0.25s ease;
     }
     .playing-card.sm.winner-card {
-      transform: scale(1.26) translateY(-6px) !important;
+      transform: scale(1.08) translateY(-4px) !important;
       z-index: 28 !important;
     }
     .playing-card.dim-card {
       opacity: 0.62 !important;
       filter: brightness(0.8) saturate(0.78) !important;
       transform: scale(0.96) !important;
-      transition: transform 0.3s ease, filter 0.3s ease, opacity 0.3s ease;
+      transition: transform 0.25s ease, filter 0.25s ease, opacity 0.25s ease;
     }
     .playing-card.showdown-clear-card {
       opacity: 1 !important;
       filter: none !important;
-      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 8px 18px rgba(0, 0, 0, 0.72) !important;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 6px 14px rgba(0, 0, 0, 0.65) !important;
     }
     .playing-card.sm.showdown-reveal-card {
-      width: 50px;
-      height: 70px;
-      border-radius: 7px;
+      width: 46px;
+      height: 64px;
+      border-radius: 6px;
     }
     @media (max-width: 639px) {
       .playing-card.sm.showdown-reveal-card {
+        width: 36px;
+        height: 51px;
+        border-radius: 5px;
+      }
+    }
+    @media (max-width: 420px) {
+      .playing-card {
         width: 42px;
         height: 59px;
-        border-radius: 6px;
+      }
+      #community-cards {
+        gap: 3px !important;
       }
     }
-    /* True 3D two-sided card flip wrapper (back-to-front reveal) */
-    .card-3d-wrap {
-      perspective: 800px;
+    /* Smooth 60fps 2-layer GPU-composited back-to-front card flip (zero preserve-3d lag) */
+    .card-flip-stage {
+      position: relative;
       flex-shrink: 0;
     }
-    .card-3d-inner {
-      position: relative;
-      transform-style: preserve-3d;
-      will-change: transform, opacity;
-    }
-    .card-3d-face {
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
-    .card-3d-back {
+    .card-flip-back {
       position: absolute;
       inset: 0;
-      transform: rotateY(180deg);
+      z-index: 2;
       pointer-events: none;
+      margin: 0 !important;
+      transform-origin: center center;
+      will-change: transform, opacity;
     }
-    .card-comm-deal-3d .card-3d-inner {
-      animation: commCardDeal3D var(--deal-dur, 560ms) cubic-bezier(0.18, 0.88, 0.24, 1) var(--deal-delay, 0ms) both;
+    .card-flip-front {
+      position: relative;
+      z-index: 1;
+      transform-origin: center center;
+      will-change: transform, opacity;
     }
-    @keyframes commCardDeal3D {
+    .card-comm-flip .card-flip-back {
+      animation: commFlipBack var(--deal-dur, 680ms) cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both;
+    }
+    .card-comm-flip .card-flip-front {
+      animation: commFlipFront var(--deal-dur, 680ms) cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both;
+    }
+    @keyframes commFlipBack {
       0% {
         opacity: 0;
-        transform: translate3d(var(--deal-from-x, 0px), var(--deal-from-y, -48px), 0) scale(0.68) rotateZ(-8deg) rotateY(180deg);
+        transform: translate3d(var(--deal-from-x, 0px), var(--deal-from-y, -48px), 0) scale(0.75) rotate(-8deg) scaleX(1);
       }
-      18% {
+      12% {
         opacity: 1;
       }
-      45% {
+      54% {
         opacity: 1;
-        transform: translate3d(0, -6px, 0) scale(0.95) rotateZ(0deg) rotateY(180deg);
+        transform: translate3d(0, -4px, 0) scale(1) rotate(0deg) scaleX(1);
       }
-      100% {
+      74% {
         opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1) rotateZ(0deg) rotateY(0deg);
+        transform: translate3d(0, -5px, 0) scaleX(0.02);
       }
-    }
-    .card-dock-deal-3d .card-3d-inner {
-      animation: dockCardFlip3D 460ms cubic-bezier(0.18, 0.88, 0.24, 1) var(--deal-delay, 0ms) both;
-    }
-    @keyframes dockCardFlip3D {
-      0% {
+      75%, 100% {
         opacity: 0;
-        transform: translate3d(0, -14px, 0) scale(0.84) rotateY(180deg);
+        transform: translate3d(0, 0, 0) scaleX(0);
       }
-      22% {
+    }
+    @keyframes commFlipFront {
+      0%, 73% {
+        opacity: 0;
+        transform: translate3d(0, -5px, 0) scaleX(0.02);
+      }
+      74% {
         opacity: 1;
-        transform: translate3d(0, -4px, 0) scale(0.94) rotateY(180deg);
+        transform: translate3d(0, -5px, 0) scaleX(0.02);
       }
       100% {
         opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1) rotateY(0deg);
+        transform: translate3d(0, 0, 0) scaleX(1);
       }
     }
-    .card-showdown-flip-3d .card-3d-inner {
-      animation: showdownCardFlip3D 440ms cubic-bezier(0.2, 0.85, 0.25, 1) var(--deal-delay, 0ms) both;
+    .card-snap-flip .card-flip-back {
+      animation: snapFlipBack 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both;
     }
-    @keyframes showdownCardFlip3D {
-      0% {
-        transform: scale(0.92) rotateY(180deg);
-      }
-      55% {
-        transform: scale(1.06) rotateY(88deg);
-      }
-      100% {
-        transform: scale(1) rotateY(0deg);
-      }
+    .card-snap-flip .card-flip-front {
+      animation: snapFlipFront 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--deal-delay, 0ms) both;
+    }
+    @keyframes snapFlipBack {
+      0% { opacity: 1; transform: scaleX(1); }
+      48% { opacity: 1; transform: scaleX(0.02); }
+      50%, 100% { opacity: 0; transform: scaleX(0); }
+    }
+    @keyframes snapFlipFront {
+      0%, 48% { opacity: 0; transform: scaleX(0.02); }
+      50% { opacity: 1; transform: scaleX(0.02); }
+      100% { opacity: 1; transform: scaleX(1); }
     }
     /* Flying card from deck shoe to each player clockwise */
     .flying-deal-card {
@@ -304,11 +319,11 @@
       border-radius: 6px;
       background: repeating-linear-gradient(45deg, #7f1d1d 0px, #7f1d1d 4px, #991b1b 4px, #991b1b 8px);
       border: 2px solid #f8fafc;
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(229, 184, 75, 0.7);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
       z-index: 42;
       pointer-events: none;
       will-change: transform, opacity;
-      transition: transform 270ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity 140ms ease;
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
     }
     .flying-deal-card::after {
       content: '♦';
@@ -481,9 +496,8 @@
       border-radius: inherit;
       pointer-events: none;
       z-index: 1;
-      box-shadow: 0 0 0 3.5px #facc15, 0 0 26px rgba(239, 68, 68, 0.95), 0 0 38px rgba(250, 204, 21, 0.7);
+      box-shadow: 0 0 0 2.5px #facc15, 0 0 14px rgba(239, 68, 68, 0.75);
       will-change: opacity;
-      transform: translateZ(0);
       animation: gpuGlowPulse 1.05s infinite ease-in-out;
     }
 
@@ -612,6 +626,22 @@
     .chip-stack-mini .poker-chip:last-child {
       margin-top: 0;
     }
+    .chip-stack-bet {
+      display: inline-flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      margin-top: -1px;
+    }
+    .chip-stack-bet .poker-chip {
+      width: 11px;
+      height: 11px;
+      margin-top: -7px;
+      border-width: 1px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    }
+    .chip-stack-bet .poker-chip:last-child {
+      margin-top: 0;
+    }
 
     .turn-timer-track {
       width: 100%;
@@ -626,7 +656,6 @@
       height: 100%;
       border-radius: 999px;
       transform-origin: right center;
-      will-change: transform;
       transition: transform 0.2s linear, background-color 0.3s ease;
     }
     .poker-table-outer, #seats-layer, #fx-layer {
@@ -737,7 +766,7 @@
 
     /* Active player glow */
     .active-turn-ring {
-      box-shadow: 0 0 0 2.5px #facc15, 0 0 14px rgba(250, 204, 21, 0.55);
+      box-shadow: 0 0 0 2.5px #facc15, 0 0 10px rgba(250, 204, 21, 0.45);
     }
     .active-turn-ring::after {
       content: '';
@@ -746,64 +775,55 @@
       border-radius: inherit;
       pointer-events: none;
       z-index: 1;
-      box-shadow: 0 0 0 3.5px #fde047, 0 0 24px rgba(250, 204, 21, 0.9);
+      box-shadow: 0 0 0 2.5px #fde047, 0 0 12px rgba(250, 204, 21, 0.65);
       will-change: opacity;
-      transform: translateZ(0);
       animation: gpuGlowPulse 1.35s infinite ease-in-out;
     }
 
-    /* High-visibility local player turn indicators (works even when muted) */
+    /* High-visibility local player turn indicators (lightweight 60fps, works even when muted) */
     .my-turn-seat-ring {
-      box-shadow: 0 0 0 2.5px #fde047, 0 0 0 5px rgba(52, 211, 153, 0.55), 0 0 22px rgba(250, 204, 21, 0.78);
+      box-shadow: 0 0 0 2.5px #fde047, 0 0 14px rgba(52, 211, 153, 0.55);
     }
     .my-turn-seat-ring::after {
       content: '';
       position: absolute;
-      inset: -3px;
+      inset: -2px;
       border-radius: inherit;
       pointer-events: none;
       z-index: 1;
-      box-shadow: 0 0 0 3px #34d399, 0 0 30px rgba(250, 204, 21, 0.95);
+      box-shadow: 0 0 0 2.5px #34d399, 0 0 14px rgba(250, 204, 21, 0.72);
       will-change: opacity;
-      transform: translateZ(0);
-      animation: myTurnSeatGlow 1.15s infinite ease-in-out;
+      animation: myTurnSeatGlow 1.2s infinite ease-in-out;
     }
     @keyframes myTurnSeatGlow {
-      0%, 100% { opacity: 0.45; }
+      0%, 100% { opacity: 0.42; }
       50% { opacity: 1; }
     }
     .my-turn-avatar-wrap {
       position: relative;
     }
-    .my-turn-avatar-wrap::before,
-    .my-turn-avatar-wrap::after {
+    .my-turn-avatar-wrap::before {
       content: '';
       position: absolute;
       inset: -3px;
       border-radius: 9999px;
       pointer-events: none;
       z-index: 15;
-      border: 2.5px solid #fde047;
-      box-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+      border: 2px solid #fde047;
       will-change: transform, opacity;
-      animation: myTurnSonar 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-    }
-    .my-turn-avatar-wrap::after {
-      border-color: #34d399;
-      box-shadow: 0 0 12px rgba(52, 211, 153, 0.85);
-      animation-delay: 0.75s;
+      animation: myTurnSonar 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     }
     @keyframes myTurnSonar {
-      0% { transform: scale(0.96); opacity: 0.95; }
-      100% { transform: scale(1.62); opacity: 0; }
+      0% { transform: scale(0.96); opacity: 0.92; }
+      100% { transform: scale(1.52); opacity: 0; }
     }
     .my-turn-avatar-img {
-      animation: myTurnAvatarBeat 1.15s ease-in-out infinite;
-      box-shadow: 0 0 0 2px #fde047, 0 0 14px rgba(52, 211, 153, 0.85);
+      animation: myTurnAvatarBeat 1.2s ease-in-out infinite;
+      box-shadow: 0 0 0 2px #fde047;
     }
     @keyframes myTurnAvatarBeat {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.09); }
+      50% { transform: scale(1.07); }
     }
     .my-turn-pill {
       display: inline-flex;
@@ -820,21 +840,11 @@
       font-weight: 900;
       line-height: 1.25;
       white-space: nowrap;
-      box-shadow: 0 0 10px rgba(250, 204, 21, 0.85);
-      animation: myTurnBadgePulse 1.1s ease-in-out infinite;
-    }
-    @keyframes myTurnBadgePulse {
-      0%, 100% { transform: scale(1); opacity: 0.96; }
-      50% { transform: scale(1.06); opacity: 1; }
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
     .action-dock-my-turn {
       border-color: #facc15 !important;
-      box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.85), 0 0 26px rgba(250, 204, 21, 0.35), 0 16px 40px rgba(0, 0, 0, 0.7) !important;
-      animation: myTurnDockGlow 1.3s ease-in-out infinite;
-    }
-    @keyframes myTurnDockGlow {
-      0%, 100% { border-color: rgba(250, 204, 21, 0.7); }
-      50% { border-color: rgba(52, 211, 153, 0.95); }
+      box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.8), 0 0 16px rgba(250, 204, 21, 0.25) !important;
     }
     .seat-player-name {
       display: -webkit-box;
@@ -849,18 +859,22 @@
       .active-turn-ring::after,
       .my-turn-seat-ring::after,
       .my-turn-avatar-wrap::before,
-      .my-turn-avatar-wrap::after,
       .my-turn-avatar-img,
-      .my-turn-pill,
-      .action-dock-my-turn,
-      .card-comm-deal-3d .card-3d-inner,
-      .card-dock-deal-3d .card-3d-inner,
-      .card-showdown-flip-3d .card-3d-inner,
+      .card-comm-flip .card-flip-back,
+      .card-comm-flip .card-flip-front,
+      .card-snap-flip .card-flip-back,
+      .card-snap-flip .card-flip-front,
       .win-amount-float {
         animation: none !important;
       }
-      .my-turn-avatar-wrap::before,
-      .my-turn-avatar-wrap::after {
+      .card-flip-back {
+        display: none !important;
+      }
+      .card-flip-front {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .my-turn-avatar-wrap::before {
         opacity: 0.85;
         transform: scale(1.12);
       }
@@ -872,7 +886,6 @@
       transform: translate3d(-50%, -50%, 0);
       z-index: 20;
       transition: opacity 0.25s ease, transform 0.25s ease;
-      will-change: transform;
     }
 
     /* Dealer button */
@@ -1250,8 +1263,8 @@
           <div class="poker-table-rail">
             <div class="poker-felt flex flex-col items-center justify-center">
 
-              <!-- Felt Watermark (Centered right under community cards) -->
-              <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none select-none z-0" dir="ltr">
+              <!-- Felt Watermark (fades out once community cards are dealt) -->
+              <div id="felt-watermark" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none select-none z-0 transition-opacity duration-300" dir="ltr">
                 <div class="text-sm sm:text-xl font-black tracking-[0.2em] text-amber-200/28 uppercase drop-shadow whitespace-nowrap">Shiraz Hold'em</div>
                 <div class="text-[11px] sm:text-sm font-extrabold tracking-[0.38em] text-amber-300/24 uppercase mt-0.5 whitespace-nowrap">RezPoker</div>
               </div>
@@ -3133,6 +3146,11 @@
     return `<div class="chip-stacks-group">${cols.map(col => `<div class="chip-stack-mini">${col.map(c => `<span class="poker-chip ${c}"></span>`).join('')}</div>`).join('')}</div>`;
   }
 
+  function renderCompactBetChips(amount) {
+    const colors = getChipBreakdownForAmount(amount, 3);
+    return `<div class="chip-stack-bet">${colors.map(c => `<span class="poker-chip ${c}"></span>`).join('')}</div>`;
+  }
+
   function getVisualCoordsForSeat(actualSeat) {
     if (!gameState) return { x: 50, y: 50 };
     const me = gameState.players.find(p => p.id === userProfile.id);
@@ -3149,13 +3167,13 @@
     const safeAmount = Math.max(0, Math.round(Number(amount) || 0));
     const start = fromSeat === -1 ? { x: 50, y: 39 } : getVisualCoordsForSeat(fromSeat);
     const end = toCenter ? { x: 50, y: 39 } : getVisualCoordsForSeat(targetSeat);
-    const colors = getChipBreakdownForAmount(safeAmount, toCenter ? 12 : 16);
+    const colors = getChipBreakdownForAmount(safeAmount, toCenter ? 6 : 8);
     const fw = fxLayer.clientWidth || 360;
     const fh = fxLayer.clientHeight || 420;
     const sxPx = (start.x / 100) * fw;
     const syPx = (start.y / 100) * fh;
-    const baseDelay = toCenter ? 20 : 220;
-    const stepDelay = toCenter ? 32 : 34;
+    const baseDelay = toCenter ? 20 : 180;
+    const stepDelay = toCenter ? 30 : 34;
 
     if (!toCenter && colors.length > 0) {
       setTimeout(() => {
@@ -3243,7 +3261,7 @@
       return da - db;
     });
     const n = orderedPlayers.length;
-    const stepMs = 70;
+    const stepMs = 125;
     const delayByPlayerId = {};
     orderedPlayers.forEach((p, k) => {
       delayByPlayerId[p.id] = {
@@ -3270,7 +3288,7 @@
     fxLayer.appendChild(shoe);
 
     const n = orderedPlayers.length;
-    const stepMs = 70;
+    const stepMs = 125;
     let lastCardDelay = 0;
 
     for (let round = 0; round < 2; round++) {
@@ -3304,8 +3322,8 @@
 
           setTimeout(() => {
             fc.style.opacity = '0';
-            setTimeout(() => fc.remove(), 150);
-          }, 265);
+            setTimeout(() => fc.remove(), 160);
+          }, 335);
         }, delay);
       });
     }
@@ -3314,7 +3332,7 @@
       shoe.style.opacity = '0';
       shoe.style.transform = 'translate(-50%, -50%) scale(0.85)';
       setTimeout(() => shoe.remove(), 280);
-    }, lastCardDelay + 240);
+    }, lastCardDelay + 320);
   }
 
   let splashShownForTable = false;
@@ -3489,8 +3507,8 @@
     const fxLayer = document.getElementById('fx-layer');
     if (!fxLayer) return;
     const isMobile = window.innerWidth < 640;
-    const maxCap = isMobile ? 26 : 38;
-    const count = Math.min(maxCap, Math.round(14 + volRatio * 12));
+    const maxCap = isMobile ? 10 : 14;
+    const count = Math.min(maxCap, Math.round(7 + volRatio * 4));
     const colors = ['#fef08a', '#facc15', '#f97316', '#ef4444', '#fbbf24', '#ffffff'];
     const maxDist = Math.round(68 + Math.min(1.5, volRatio) * 68);
     const frag = document.createDocumentFragment();
@@ -3657,18 +3675,10 @@
     }
     // Vibration removed for lighter cross-platform performance
 
-    // Bias banner toward player's avatar so consecutive All-Ins stay separated & ordered
-    let bx = 50;
-    let by = 46;
-    if (typeof seatIndex === 'number' && seatIndex >= 0 && gameState) {
-      const pos = getVisualCoordsForSeat(seatIndex);
-      bx = pos.x + (50 - pos.x) * 0.30;
-      by = pos.y + (48 - pos.y) * 0.28;
-      bx = Math.max(17, Math.min(83, bx));
-      by = Math.max(15, Math.min(82, by));
-    } else {
-      by = Math.max(20, Math.min(78, 36 + ((orderNum - 1) % 4) * 12));
-    }
+    // Keep All-In banner in the upper-center felt safe zone (never covering bottom seat, bets, or board)
+    let bx = 50 + ((orderNum % 2 === 0 ? 1 : -1) * (orderNum > 1 ? 8 : 0));
+    let by = Math.max(26, Math.min(38, 28 + ((orderNum - 1) % 3) * 4));
+    bx = Math.max(28, Math.min(72, bx));
 
     spawnAllInParticles(bx, by, volRatio);
     addTableFeltCrack(volRatio);
@@ -5579,7 +5589,7 @@
       ? gameState.players.find(p => p.id === gameState.hostId)
       : null;
     const hostName = (hostPl && hostPl.name) ? hostPl.name : (userProfile.name || 'کاکو');
-    const shareMsg = `🃏 عامو بیا سر میز پوکرِ *${hostName}* توی RezPoker! 🔥\nکد اتاق: *${roomCode}*\nچیپ‌ها چیده شده، جات خالیه کاکو! رو لینک زیر بزن و بشین سر میز 👇\n${link}`;
+    const shareMsg = `🃏 عامو بیا سر میز پوکرِ *${hostName}* توی RezPoker! 🔥\nکد اتاق: *${roomCode}*\nچیپ‌ها چیده شده، جات خالیه کاکو! رو لینک زیر بزن و بشین سر میز 👇\n${link}\n\n⚡ راستی کاکو اگه سرعتت پایینه یا دیر باز شد، فیلترشکن (VPN) رو روشن کُ تا مثل فشنگ بیای تو میز! 🚀`;
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     if (isMobile && navigator.share) {
       navigator.share({
@@ -6009,30 +6019,30 @@
   // 8 seat coordinates around the oval table (percentage of #table-wrapper)
   // Seat 0 is always bottom-center (local player)
   const SEAT_COORDS_8 = [
-    { x: 50, y: 94 }, // 0: Bottom center (Me)
-    { x: 14, y: 81 }, // 1: Bottom left
-    { x: 6,  y: 49 }, // 2: Mid left
-    { x: 14, y: 17 }, // 3: Top left
-    { x: 50, y: 6  }, // 4: Top center
-    { x: 86, y: 17 }, // 5: Top right
-    { x: 94, y: 49 }, // 6: Mid right
-    { x: 86, y: 81 }  // 7: Bottom right
+    { x: 50, y: 90 }, // 0: Bottom center (Me)
+    { x: 15, y: 79 }, // 1: Bottom left
+    { x: 7,  y: 49 }, // 2: Mid left
+    { x: 15, y: 20 }, // 3: Top left
+    { x: 50, y: 11 }, // 4: Top center
+    { x: 85, y: 20 }, // 5: Top right
+    { x: 93, y: 49 }, // 6: Mid right
+    { x: 85, y: 79 }  // 7: Bottom right
   ];
 
   const SEAT_COORDS_6 = [
-    { x: 50, y: 95 },
-    { x: 11, y: 73 },
-    { x: 11, y: 24 },
-    { x: 50, y: 6  },
-    { x: 89, y: 24 },
-    { x: 89, y: 73 }
+    { x: 50, y: 90 },
+    { x: 12, y: 73 },
+    { x: 12, y: 24 },
+    { x: 50, y: 11 },
+    { x: 88, y: 24 },
+    { x: 88, y: 73 }
   ];
 
   const SEAT_COORDS_4 = [
-    { x: 50, y: 95 },
-    { x: 7,  y: 49 },
-    { x: 50, y: 6  },
-    { x: 93, y: 49 }
+    { x: 50, y: 90 },
+    { x: 8,  y: 49 },
+    { x: 50, y: 11 },
+    { x: 92, y: 49 }
   ];
 
   function getSeatCoords(maxSeats) {
@@ -6190,21 +6200,18 @@
     const fallbackUri = getFallbackCardDataUri(card);
     const imgHtml = `<img src="${cdnUrl}" alt="${RANK_LABELS[card.rank]}${SUIT_SYMBOLS[card.suit]}" decoding="sync" loading="eager" draggable="false" onerror="this.onerror=null;this.src='${fallbackUri}'" />`;
 
-    const useComm3D = isNew && dealMode === 'comm';
-    const useDock3D = isNew && dealMode === 'dock';
-    const useShowdown3D = isNew && isShowdownFlip;
-    if (useComm3D || useDock3D || useShowdown3D) {
-      const wrapCls = useComm3D ? 'card-comm-deal-3d' : (useDock3D ? 'card-dock-deal-3d' : 'card-showdown-flip-3d');
+    const useCommFlip = isNew && dealMode === 'comm';
+    const useSnapFlip = isNew && (dealMode === 'dock' || isShowdownFlip);
+    if (useCommFlip || useSnapFlip) {
+      const stageCls = useCommFlip ? 'card-comm-flip' : 'card-snap-flip';
       const styleParts = [`--deal-delay:${dealDelayMs}ms`];
-      if (useComm3D) {
+      if (useCommFlip) {
         styleParts.push(`--deal-dur:${dealDurMs}ms`, `--deal-from-x:${dealFromX}px`, `--deal-from-y:${dealFromY}px`);
       }
       return `
-        <div class="card-3d-wrap ${wrapCls}" style="${styleParts.join(';')}">
-          <div class="card-3d-inner">
-            <div class="playing-card svg-face card-3d-face card-3d-front ${sizeClass} ${extraClass} ${isRed ? 'red' : ''} ${winCls}">${imgHtml}</div>
-            <div class="playing-card card-back card-3d-face card-3d-back ${sizeClass} ${extraClass}"></div>
-          </div>
+        <div class="card-flip-stage ${stageCls}" style="${styleParts.join(';')}">
+          <div class="playing-card svg-face card-flip-front ${sizeClass} ${extraClass} ${isRed ? 'red' : ''} ${winCls}">${imgHtml}</div>
+          <div class="playing-card card-back card-flip-back ${sizeClass} ${extraClass}"></div>
         </div>
       `;
     }
@@ -6273,7 +6280,13 @@
     document.getElementById('pot-amount').textContent = gameState.pot.toLocaleString();
     const potStackEl = document.getElementById('pot-chip-stack');
     if (potStackEl) {
-      potStackEl.innerHTML = renderChipStackHTML(gameState.pot, 3);
+      potStackEl.innerHTML = renderChipStackHTML(gameState.pot, window.innerWidth < 640 ? 2 : 3);
+    }
+    const watermarkEl = document.getElementById('felt-watermark');
+    if (watermarkEl) {
+      const hideWm = Array.isArray(gameState.communityCards) && gameState.communityCards.length > 0;
+      watermarkEl.classList.toggle('opacity-0', hideWm);
+      watermarkEl.classList.toggle('opacity-100', !hideWm);
     }
     const isShowdownSpotlight = (gameState.phase === 'SHOWDOWN' && Array.isArray(gameState.winnerIds) && gameState.winnerIds.length > 0);
     const dimOverlay = document.getElementById('showdown-dim-overlay');
@@ -6367,12 +6380,12 @@
       let commHtml = '';
       let newCommIdx = 0;
       const commPrefix = 'h' + (gameState.handNumber || 0) + '_comm_';
-      const dealDurMs = gameState.communityCards.length <= 3 ? 560 : 640;
+      const dealDurMs = gameState.communityCards.length <= 3 ? 680 : 740;
       for (let i = 0; i < 5; i++) {
         const c = gameState.communityCards[i];
         if (c) {
           const isBrandNew = !renderedCardIds.has(commPrefix + c.id);
-          const delayMs = isBrandNew ? (newCommIdx * 145) : 0;
+          const delayMs = isBrandNew ? (newCommIdx * 220) : 0;
           if (isBrandNew) {
             setTimeout(() => { try { sfx.playCardDeal(0); } catch (e) {} }, delayMs);
             newCommIdx++;
@@ -6516,10 +6529,10 @@
         const seatCardGap = isShowdownContender ? 'gap-0.5' : '-space-x-2 rtl:space-x-reverse';
         const cardOpts0 = isShowdownContender
           ? { isShowdownHand: true, isShowdownFlip: true, extraClass: 'showdown-reveal-card', dealDelayMs: visualIdx * 70 }
-          : { dealDelayMs: pDelays.d0 + 230, dealMode: 'hole', backAnimKey: hPrefix + 'b0' };
+          : { dealDelayMs: pDelays.d0 + 310, dealMode: 'hole', backAnimKey: hPrefix + 'b0' };
         const cardOpts1 = isShowdownContender
           ? { isShowdownHand: true, isShowdownFlip: true, extraClass: 'showdown-reveal-card', dealDelayMs: visualIdx * 70 + 80 }
-          : { dealDelayMs: pDelays.d1 + 230, dealMode: 'hole', backAnimKey: hPrefix + 'b1' };
+          : { dealDelayMs: pDelays.d1 + 310, dealMode: 'hole', backAnimKey: hPrefix + 'b1' };
         cardsHtml = `
           <div class="flex ${seatCardGap} justify-center ${isShowdownContender ? '-mb-1 z-30' : '-mb-2 z-10'} relative">
             ${renderCardHTML(c0, 'sm', c0 && gameState.winningCardIds.includes(c0.id), hPrefix + '0_', cardOpts0)}
@@ -6539,10 +6552,12 @@
         return s;
       };
 
-      // Position bet chip INWARD toward the felt center so side seats never collide vertically
+      // Collision-free bet chip vectors for all 8 seats in fullscreen & non-fullscreen
       const isBottomSeat = pos.y >= 85;
-      const isTopSeat = pos.y <= 14;
-      const isMidSide = (pos.y > 35 && pos.y < 65) && (pos.x <= 15 || pos.x >= 85);
+      const isTopSeat = pos.y <= 15;
+      const isMidSide = (pos.y > 36 && pos.y < 64) && (pos.x <= 18 || pos.x >= 82);
+      const isTopCorner = !isTopSeat && pos.y <= 36;
+      const isBottomCorner = !isBottomSeat && pos.y >= 64;
       const isLeftSide = pos.x < 35;
       const isRightSide = pos.x > 65;
 
@@ -6551,19 +6566,27 @@
         betPosClass = 'bottom-full left-1/2 -translate-x-1/2 mb-1';
       } else if (isTopSeat) {
         betPosClass = 'top-full left-1/2 -translate-x-1/2 mt-1';
+      } else if (isTopCorner && isLeftSide) {
+        betPosClass = 'top-full left-[45%] mt-1';
+      } else if (isTopCorner && isRightSide) {
+        betPosClass = 'top-full right-[45%] mt-1';
       } else if (isMidSide && isLeftSide) {
-        betPosClass = 'top-full left-[58%] mt-1';
+        betPosClass = 'top-[76%] left-full ml-1';
       } else if (isMidSide && isRightSide) {
-        betPosClass = 'top-full right-[58%] mt-1';
+        betPosClass = 'top-[76%] right-full mr-1';
+      } else if (isBottomCorner && isLeftSide) {
+        betPosClass = 'bottom-[68%] left-full ml-1';
+      } else if (isBottomCorner && isRightSide) {
+        betPosClass = 'bottom-[68%] right-full mr-1';
       } else if (isLeftSide) {
-        betPosClass = 'left-full top-1/2 -translate-y-1/2 ml-1.5';
+        betPosClass = 'left-full top-1/2 -translate-y-1/2 ml-1';
       } else if (isRightSide) {
-        betPosClass = 'right-full top-1/2 -translate-y-1/2 mr-1.5';
+        betPosClass = 'right-full top-1/2 -translate-y-1/2 mr-1';
       }
 
       const betBadge = pl.bet > 0 ? `
-        <div class="absolute ${betPosClass} z-[25] pointer-events-none inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-black/85 border border-amber-400/50 text-[9.5px] sm:text-[10px] font-extrabold text-amber-300 shadow-lg whitespace-nowrap">
-          ${renderChipStackHTML(pl.bet)}
+        <div class="absolute ${betPosClass} z-[25] pointer-events-none inline-flex items-center gap-1 px-1.5 py-[1px] rounded-full bg-black/88 border border-amber-400/50 text-[9px] sm:text-[10px] font-extrabold text-amber-300 shadow whitespace-nowrap">
+          ${renderCompactBetChips(pl.bet)}
           <span dir="ltr">${pl.bet.toLocaleString()}</span>
         </div>
       ` : '';
@@ -6578,7 +6601,9 @@
         <div class="mb-0.5 text-[8.5px] sm:text-[10px] px-1.5 sm:px-2 py-[2px] rounded-full ${actionTagClass} border whitespace-nowrap max-w-[82px] sm:max-w-[104px] truncate leading-none">${escapeHtmlSafe(compactActionText)}</div>
       ` : '';
 
-      const kickPosClass = isLeftSide ? '-bottom-2 -left-2' : '-bottom-2 -right-2';
+      const kickPosClass = isMidSide
+        ? (isLeftSide ? '-bottom-2 right-0' : '-bottom-2 left-0')
+        : (isLeftSide ? '-bottom-2 -left-2' : '-bottom-2 -right-2');
       const isOfflineHumanKickable = (!pl.isBot && !isMe && isRoomHost && netMode === 'client' && (pl.disconnected || pl.isOnline === false) && !pl.pendingStandUp);
       const kickBotBtn = (pl.isBot && isRoomHost && !pl.pendingKick) ? `
         <button type="button" data-kick-bot="${pl.id}" class="kick-bot-btn absolute ${kickPosClass} w-[22px] h-[22px] rounded-full bg-red-600 hover:bg-red-500 active:scale-90 text-white text-[11px] font-black flex items-center justify-center shadow-lg border-2 border-zinc-950 z-[45] cursor-pointer pointer-events-auto" title="حذف ربات از میز">✕</button>
@@ -6734,8 +6759,8 @@
         const isMyShowdownHand = (gameState.phase === 'SHOWDOWN' && me && !me.folded);
         const dockPrefix = 'h' + (gameState.handNumber || 0) + '_dock_';
         dockCards.innerHTML =
-          renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), dockPrefix + '0_', { dealDelayMs: myDelays.d0 + 220, dealMode: 'dock', isShowdownHand: isMyShowdownHand }) +
-          renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), dockPrefix + '1_', { dealDelayMs: myDelays.d1 + 220, dealMode: 'dock', isShowdownHand: isMyShowdownHand });
+          renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), dockPrefix + '0_', { dealDelayMs: myDelays.d0 + 300, dealMode: 'dock', isShowdownHand: isMyShowdownHand }) +
+          renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), dockPrefix + '1_', { dealDelayMs: myDelays.d1 + 300, dealMode: 'dock', isShowdownHand: isMyShowdownHand });
       }
       const ev = evaluateBestHand([...myCards, ...gameState.communityCards]);
       handStrengthEl.textContent = ev.nameFa;
