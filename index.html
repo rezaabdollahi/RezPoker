@@ -2650,6 +2650,10 @@
             if (!turnTimerInterval) startTurnClock();
             renderTable();
           }
+          const statsModalEl = document.getElementById('stats-modal');
+          if (statsModalEl && !statsModalEl.classList.contains('hidden')) {
+            openStatsModal(!!gameState.tournamentFinished, gameState.championId || '');
+          }
           const badge = document.getElementById('mode-badge');
           if (badge) badge.textContent = '⚡';
         } else if (msg.type === 'room_empty') {
@@ -2694,8 +2698,15 @@
             showReactionBubble(msg.payload.playerId, msg.payload.text, msg.payload.emoji);
           }
         } else if (msg.type === 'fx_champion') {
-          openStatsModal(true);
+          const champId = (msg.payload && msg.payload.championId) || (gameState && gameState.championId) || '';
+          if (championModalTimer) clearTimeout(championModalTimer);
+          championModalTimer = setTimeout(() => {
+            championModalTimer = null;
+            if (!gameState || !gameState.tournamentFinished) return;
+            openStatsModal(true, champId || gameState.championId || '');
+          }, 1000);
         } else if (msg.type === 'fx_rematch') {
+          if (championModalTimer) { clearTimeout(championModalTimer); championModalTimer = null; }
           const sm = document.getElementById('stats-modal');
           if (sm) sm.classList.add('hidden');
           showToast('🔄 دور جدید روی همین میز شروع شد!', 'success');
@@ -2774,6 +2785,7 @@
   let botTimer = null;
   let blindTimerInterval = null;
   let turnTimerInterval = null;
+  let championModalTimer = null;
   let serverClockOffsetMs = 0;
   function getSyncedNow() {
     return Date.now() + (netMode === 'client' ? serverClockOffsetMs : 0);
@@ -3963,9 +3975,14 @@
     const maxR = gameState.config.maxRebuys ?? 1;
     const canAnyoneRebuy = gameState.players.some(p => !p.isBot && p.chips <= 0 && (maxR === -1 || (p.rebuysUsed || 0) < maxR));
     if (withChips.length === 1 && !canAnyoneRebuy) {
-      setTimeout(() => {
-        openStatsModal(true);
-        broadcastEvent('fx_champion', {});
+      gameState.tournamentFinished = true;
+      gameState.championId = withChips[0].id;
+      if (championModalTimer) clearTimeout(championModalTimer);
+      championModalTimer = setTimeout(() => {
+        championModalTimer = null;
+        if (!gameState || !gameState.tournamentFinished) return;
+        openStatsModal(true, gameState.championId);
+        broadcastEvent('fx_champion', { championId: gameState.championId });
       }, 1800);
       return true;
     }
@@ -5371,7 +5388,8 @@
           showReactionBubble(msg.payload.playerId, msg.payload.text, msg.payload.emoji);
         }
       } else if (msg.type === 'fx_champion') {
-        openStatsModal(true);
+        const champId = (msg.payload && msg.payload.championId) || (gameState && gameState.championId) || '';
+        openStatsModal(true, champId);
       } else if (msg.type === 'host_handoff') {
         lastHostActivityAt = Date.now();
         if (msg.state && Array.isArray(msg.state.players)) {
@@ -5538,6 +5556,7 @@
     if (botTimer) { clearTimeout(botTimer); botTimer = null; }
     if (blindTimerInterval) { clearInterval(blindTimerInterval); blindTimerInterval = null; }
     if (turnTimerInterval) { clearInterval(turnTimerInterval); turnTimerInterval = null; }
+    if (championModalTimer) { clearTimeout(championModalTimer); championModalTimer = null; }
     serverClockOffsetMs = 0;
     if (nextHandTimeout) { clearTimeout(nextHandTimeout); nextHandTimeout = null; }
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
@@ -6651,23 +6670,17 @@
     document.getElementById('room-code-bar').classList.add('hidden');
   }
 
-  function openStatsModal(isChampionFinale = false) {
-    if (!gameState) return;
-    const modal = document.getElementById('stats-modal');
-    const titleEl = document.getElementById('stats-modal-title');
-    const subEl = document.getElementById('stats-modal-subtitle');
-    const heroEl = document.getElementById('stats-champion-hero');
-    const awardsEl = document.getElementById('stats-awards-grid');
-    const listEl = document.getElementById('stats-players-list');
-    const handsEl = document.getElementById('stats-hands-count');
-
+  function computeLeaderboardData(state, explicitChampionId = '') {
     const statsMap = new Map();
-    if (Array.isArray(gameState.sessionStats)) {
-      for (const s of gameState.sessionStats) {
-        if (s && s.id) statsMap.set(s.id, { ...s, stats: { ...(s.stats || {}) } });
+    if (Array.isArray(state.sessionStats)) {
+      for (const s of state.sessionStats) {
+        if (s && s.id) {
+          statsMap.set(s.id, { ...s, isSeated: false, stats: { ...(s.stats || {}) } });
+        }
       }
     }
-    for (const p of gameState.players) {
+    const players = Array.isArray(state.players) ? state.players : [];
+    for (const p of players) {
       statsMap.set(p.id, {
         id: p.id,
         name: p.name,
@@ -6679,18 +6692,43 @@
         stats: { ...ensurePlayerStats(p) }
       });
     }
-    const sorted = [...statsMap.values()].sort((a, b) => b.chips - a.chips || (ensurePlayerStats(b).wins - ensurePlayerStats(a).wins));
+    const byRank = (a, b) => (b.chips - a.chips) || (ensurePlayerStats(b).wins - ensurePlayerStats(a).wins);
+    const allEntries = [...statsMap.values()];
+    const seatedSorted = allEntries.filter(p => p.isSeated !== false).sort(byRank);
+    const departedSorted = allEntries.filter(p => p.isSeated === false).sort(byRank);
+    const sorted = [...seatedSorted, ...departedSorted];
+    const targetChampId = explicitChampionId || state.championId || '';
+    const champ = (targetChampId && seatedSorted.find(p => p.id === targetChampId))
+      || seatedSorted.find(p => p.chips > 0)
+      || seatedSorted[0]
+      || (targetChampId && statsMap.get(targetChampId))
+      || sorted[0]
+      || null;
+    const leader = seatedSorted[0] || sorted[0] || null;
+    const playersWithChipsCount = seatedSorted.filter(p => p.chips > 0).length;
+    return { sorted, seatedSorted, departedSorted, champ, leader, playersWithChipsCount };
+  }
+
+  function openStatsModal(isChampionFinale = false, explicitChampionId = '') {
+    if (!gameState) return;
+    const modal = document.getElementById('stats-modal');
+    const titleEl = document.getElementById('stats-modal-title');
+    const subEl = document.getElementById('stats-modal-subtitle');
+    const heroEl = document.getElementById('stats-champion-hero');
+    const awardsEl = document.getElementById('stats-awards-grid');
+    const listEl = document.getElementById('stats-players-list');
+    const handsEl = document.getElementById('stats-hands-count');
+
+    const { sorted, seatedSorted, champ, leader, playersWithChipsCount } = computeLeaderboardData(gameState, explicitChampionId);
     const maxChips = Math.max(1, ...sorted.map(p => p.chips));
 
-    const playersWithChipsCount = sorted.filter(p => p.chips > 0).length;
-    const autoFinale = isChampionFinale || !!gameState.tournamentFinished || (gameState.handNumber > 0 && sorted.length >= 2 && playersWithChipsCount === 1 && (gameState.phase === 'SHOWDOWN' || gameState.phase === 'WAITING'));
+    const autoFinale = isChampionFinale || !!gameState.tournamentFinished || (gameState.handNumber > 0 && seatedSorted.length >= 1 && playersWithChipsCount === 1 && sorted.length >= 2 && (gameState.phase === 'SHOWDOWN' || gameState.phase === 'WAITING'));
 
     titleEl.innerHTML = autoFinale ? '<span>🏆</span> پایان تورنمنت و آمار نهایی' : '<span>📊</span> آمار لحظه‌ای میز';
     subEl.textContent = autoFinale ? 'دس خوش به قهرمان میز!' : 'تپ روی پس‌زمینه برای بستن سریع';
     handsEl.textContent = `کل دست‌ها: ${gameState.handNumber}`;
 
-    if (autoFinale && sorted.length > 0) {
-      const champ = sorted[0];
+    if (autoFinale && champ) {
       heroEl.classList.remove('hidden');
       heroEl.classList.add('flex');
       document.getElementById('champion-avatar').src = champ.avatar;
@@ -6707,7 +6745,6 @@
     }
 
     // Fun Awards for trash talk
-    const leader = sorted[0];
     const allInKing = [...sorted].sort((a, b) => ensurePlayerStats(b).allIns - ensurePlayerStats(a).allIns)[0];
     const foldKing = [...sorted].sort((a, b) => ensurePlayerStats(b).folds - ensurePlayerStats(a).folds)[0];
     const huShark = [...sorted].sort((a, b) => ensurePlayerStats(b).huWins - ensurePlayerStats(a).huWins)[0];
@@ -6723,7 +6760,7 @@
       <div class="p-2.5 rounded-2xl border ${a.cls} flex items-center justify-between gap-2">
         <div class="min-w-0">
           <div class="text-[10px] opacity-80 font-bold">${a.icon} ${a.title}</div>
-          <div class="text-xs font-black text-white truncate">${a.name}</div>
+          <div class="text-xs font-black text-white truncate"><bdi dir="auto">${escapeHtmlSafe(a.name)}</bdi></div>
         </div>
         <span class="text-[11px] font-extrabold shrink-0" dir="rtl">${a.val}</span>
       </div>
@@ -6731,17 +6768,20 @@
 
     listEl.innerHTML = sorted.map((p, idx) => {
       const st = ensurePlayerStats(p);
+      const isDeparted = p.isSeated === false;
       const barPct = Math.round((p.chips / maxChips) * 100);
-      const rankBadge = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
+      const rankBadge = isDeparted ? '👀' : (idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`)));
+      const showCrown = (!isDeparted && idx === 0 && p.chips > 0);
+      const safeName = escapeHtmlSafe(p.name);
       return `
-        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10 ${isDeparted ? 'opacity-70' : ''}">
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-xs font-black w-5 text-center">${rankBadge}</span>
-              <img src="${p.avatar}" alt="${p.name}" class="w-8 h-8 rounded-full object-cover border border-amber-400/50 shrink-0" />
+              <img src="${p.avatar}" alt="${safeName}" class="w-8 h-8 rounded-full object-cover border border-amber-400/50 shrink-0" />
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-white truncate">${(idx === 0 && p.chips > 0) ? '<span class="ml-1">👑</span>' : ''}${p.name}</div>
-                <div class="text-[10px] text-gray-400 truncate">${st.bestHandName ? `بهترین دست: <bdi dir="ltr" class="text-amber-200/90 font-semibold">${escapeHtmlSafe(st.bestHandName)}</bdi>` : (p.isSeated === false ? 'خارج شده / تماشاگر' : 'در حال بازی')}</div>
+                <div class="text-xs font-extrabold text-white truncate">${showCrown ? '<span class="ml-1">👑</span>' : ''}<bdi dir="auto">${safeName}</bdi>${isDeparted ? ' <span class="text-[9px] font-bold text-gray-300 bg-white/10 px-1.5 py-0.5 rounded-full mr-1">خارج شده / تماشاگر</span>' : ''}</div>
+                <div class="text-[10px] text-gray-400 truncate">${st.bestHandName ? `بهترین دست: <bdi dir="ltr" class="text-amber-200/90 font-semibold">${escapeHtmlSafe(st.bestHandName)}</bdi>` : (isDeparted ? 'خارج شده / تماشاگر' : 'در حال بازی')}</div>
               </div>
             </div>
             <div class="text-left shrink-0">
