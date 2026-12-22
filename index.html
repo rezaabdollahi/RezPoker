@@ -203,10 +203,149 @@
       z-index: 28 !important;
     }
     .playing-card.dim-card {
-      opacity: 0.34 !important;
-      filter: brightness(0.5) saturate(0.42) !important;
-      transform: scale(0.91) !important;
-      transition: transform 0.35s ease, filter 0.35s ease, opacity 0.35s ease;
+      opacity: 0.62 !important;
+      filter: brightness(0.8) saturate(0.78) !important;
+      transform: scale(0.96) !important;
+      transition: transform 0.3s ease, filter 0.3s ease, opacity 0.3s ease;
+    }
+    .playing-card.showdown-clear-card {
+      opacity: 1 !important;
+      filter: none !important;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 8px 18px rgba(0, 0, 0, 0.72) !important;
+    }
+    .playing-card.sm.showdown-reveal-card {
+      width: 50px;
+      height: 70px;
+      border-radius: 7px;
+    }
+    @media (max-width: 639px) {
+      .playing-card.sm.showdown-reveal-card {
+        width: 42px;
+        height: 59px;
+        border-radius: 6px;
+      }
+    }
+    /* True 3D two-sided card flip wrapper (back-to-front reveal) */
+    .card-3d-wrap {
+      perspective: 800px;
+      flex-shrink: 0;
+    }
+    .card-3d-inner {
+      position: relative;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+    .card-3d-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-3d-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      pointer-events: none;
+    }
+    .card-comm-deal-3d .card-3d-inner {
+      animation: commCardDeal3D var(--deal-dur, 560ms) cubic-bezier(0.18, 0.88, 0.24, 1) var(--deal-delay, 0ms) both;
+    }
+    @keyframes commCardDeal3D {
+      0% {
+        opacity: 0;
+        transform: translate3d(var(--deal-from-x, 0px), var(--deal-from-y, -48px), 0) scale(0.68) rotateZ(-8deg) rotateY(180deg);
+      }
+      18% {
+        opacity: 1;
+      }
+      45% {
+        opacity: 1;
+        transform: translate3d(0, -6px, 0) scale(0.95) rotateZ(0deg) rotateY(180deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotateZ(0deg) rotateY(0deg);
+      }
+    }
+    .card-dock-deal-3d .card-3d-inner {
+      animation: dockCardFlip3D 460ms cubic-bezier(0.18, 0.88, 0.24, 1) var(--deal-delay, 0ms) both;
+    }
+    @keyframes dockCardFlip3D {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, -14px, 0) scale(0.84) rotateY(180deg);
+      }
+      22% {
+        opacity: 1;
+        transform: translate3d(0, -4px, 0) scale(0.94) rotateY(180deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotateY(0deg);
+      }
+    }
+    .card-showdown-flip-3d .card-3d-inner {
+      animation: showdownCardFlip3D 440ms cubic-bezier(0.2, 0.85, 0.25, 1) var(--deal-delay, 0ms) both;
+    }
+    @keyframes showdownCardFlip3D {
+      0% {
+        transform: scale(0.92) rotateY(180deg);
+      }
+      55% {
+        transform: scale(1.06) rotateY(88deg);
+      }
+      100% {
+        transform: scale(1) rotateY(0deg);
+      }
+    }
+    /* Flying card from deck shoe to each player clockwise */
+    .flying-deal-card {
+      position: absolute;
+      width: 38px;
+      height: 54px;
+      border-radius: 6px;
+      background: repeating-linear-gradient(45deg, #7f1d1d 0px, #7f1d1d 4px, #991b1b 4px, #991b1b 8px);
+      border: 2px solid #f8fafc;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(229, 184, 75, 0.7);
+      z-index: 42;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: transform 270ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity 140ms ease;
+    }
+    .flying-deal-card::after {
+      content: '♦';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      color: rgba(246, 216, 132, 0.65);
+    }
+    @media (max-width: 639px) {
+      .flying-deal-card {
+        width: 30px;
+        height: 42px;
+        border-radius: 5px;
+      }
+    }
+    .dealer-deck-shoe {
+      position: absolute;
+      width: 38px;
+      height: 54px;
+      border-radius: 6px;
+      background: repeating-linear-gradient(45deg, #7f1d1d 0px, #7f1d1d 4px, #991b1b 4px, #991b1b 8px);
+      border: 2px solid #f8fafc;
+      box-shadow: 0 3px 0 #e2e8f0, 0 5px 0 #991b1b, 0 7px 0 #cbd5e1, 0 12px 20px rgba(0, 0, 0, 0.7);
+      z-index: 41;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: opacity 260ms ease, transform 260ms ease;
+    }
+    @media (max-width: 639px) {
+      .dealer-deck-shoe {
+        width: 30px;
+        height: 42px;
+        border-radius: 5px;
+      }
     }
     .playing-card.card-new {
       animation: cardDeal 0.34s cubic-bezier(0.16, 1, 0.3, 1) var(--deal-delay, 0ms) both;
@@ -404,10 +543,58 @@
 
     .flying-chip {
       position: absolute;
-      z-index: 35;
+      z-index: 38;
       pointer-events: none;
       will-change: transform, opacity;
-      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+    .flying-amount-tag {
+      position: absolute;
+      z-index: 43;
+      pointer-events: none;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: rgba(9, 9, 11, 0.92);
+      border: 1.5px solid #facc15;
+      color: #fde047;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 900;
+      direction: ltr;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+      will-change: transform, opacity;
+      transition: transform 0.46s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.24s ease;
+    }
+    .win-amount-float {
+      position: absolute;
+      z-index: 46;
+      pointer-events: none;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #065f46, #047857);
+      border: 2px solid #fde047;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 900;
+      direction: ltr;
+      white-space: nowrap;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), 0 6px 16px rgba(0, 0, 0, 0.8);
+      will-change: transform, opacity;
+      animation: winAmountRise 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes winAmountRise {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.7); }
+      14% { opacity: 1; transform: translate(-50%, -65%) scale(1.12); }
+      28% { opacity: 1; transform: translate(-50%, -82%) scale(1); }
+      78% { opacity: 1; transform: translate(-50%, -125%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -160%) scale(0.95); }
+    }
+    .chip-stacks-group {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
     }
 
     .chip-stack-mini {
@@ -535,16 +722,18 @@
       width: 18px;
       height: 18px;
       border-radius: 9999px;
-      border: 2px dashed rgba(255, 255, 255, 0.85);
-      box-shadow: 0 2px 4px rgba(0,0,0,0.6), inset 0 0 0 2px rgba(0,0,0,0.25);
+      border: 2px dashed rgba(255, 255, 255, 0.88);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.68), inset 0 1px 1px rgba(255,255,255,0.35), inset 0 0 0 2px rgba(0,0,0,0.28);
       display: inline-block;
       flex-shrink: 0;
     }
     .chip-gold { background: #d97706; }
+    .chip-purple { background: #9333ea; }
+    .chip-black { background: #1f2937; }
+    .chip-orange { background: #ea580c; }
+    .chip-green { background: #16a34a; }
     .chip-red { background: #dc2626; }
     .chip-blue { background: #2563eb; }
-    .chip-green { background: #16a34a; }
-    .chip-black { background: #1f2937; }
 
     /* Active player glow */
     .active-turn-ring {
@@ -663,7 +852,11 @@
       .my-turn-avatar-wrap::after,
       .my-turn-avatar-img,
       .my-turn-pill,
-      .action-dock-my-turn {
+      .action-dock-my-turn,
+      .card-comm-deal-3d .card-3d-inner,
+      .card-dock-deal-3d .card-3d-inner,
+      .card-showdown-flip-3d .card-3d-inner,
+      .win-amount-float {
         animation: none !important;
       }
       .my-turn-avatar-wrap::before,
@@ -1066,8 +1259,8 @@
               <!-- Dynamic All-In Felt Cracks Layer -->
               <div id="felt-cracks-layer" class="absolute inset-0 pointer-events-none overflow-hidden z-[5]"></div>
 
-              <!-- Showdown Spotlight Dim + Blur Overlay (darker + blurred except winners & board) -->
-              <div id="showdown-dim-overlay" class="absolute inset-0 rounded-[inherit] bg-black/55 pointer-events-none opacity-0 transition-opacity duration-300 z-[15]"></div>
+              <!-- Showdown Spotlight Dim Overlay (softened so revealed cards stay razor-sharp) -->
+              <div id="showdown-dim-overlay" class="absolute inset-0 rounded-[inherit] bg-black/42 pointer-events-none opacity-0 transition-opacity duration-300 z-[15]"></div>
 
               <!-- Pot Display -->
               <div id="pot-display" class="z-10 mb-1.5 flex items-center gap-2 bg-black/65 border border-amber-400/40 px-3 py-0.5 sm:px-3.5 sm:py-1 rounded-full shadow-lg transition-transform duration-300">
@@ -2797,6 +2990,7 @@
   let myPrivateCardsHand = -1;
   let lastAcceptedEpoch = 0;
   let renderedCardIds = new Set(); // Prevents re-animating cards already on table
+  let lastDealtHandKey = '';
 
   function createInitialGameState(cfg) {
     return {
@@ -2877,20 +3071,66 @@
     return -1;
   }
 
-  function getChipColorsForAmount(amount) {
-    if (amount <= 0) return ['chip-gold'];
-    const bb = (gameState && gameState.bigBlind) ? gameState.bigBlind : 100;
-    const ratio = amount / Math.max(1, bb);
-    if (ratio < 1) return ['chip-blue'];
-    if (ratio < 2.5) return ['chip-red', 'chip-blue'];
-    if (ratio < 6) return ['chip-green', 'chip-red', 'chip-blue'];
-    if (ratio < 15) return ['chip-black', 'chip-green', 'chip-red', 'chip-gold'];
-    return ['chip-gold', 'chip-black', 'chip-green', 'chip-red', 'chip-gold'];
+  const CHIP_DENOMS = [
+    { val: 10000, cls: 'chip-gold' },
+    { val: 5000, cls: 'chip-purple' },
+    { val: 1000, cls: 'chip-black' },
+    { val: 500, cls: 'chip-orange' },
+    { val: 100, cls: 'chip-green' },
+    { val: 25, cls: 'chip-red' },
+    { val: 5, cls: 'chip-blue' }
+  ];
+
+  function getChipBreakdownForAmount(amount, maxChips = 10) {
+    const safeAmt = Math.max(0, Math.round(Number(amount) || 0));
+    if (safeAmt <= 0) return ['chip-blue'];
+    const limit = Math.max(1, maxChips);
+    const chips = [];
+    let rem = safeAmt;
+    let highestIdx = -1;
+    for (let i = 0; i < CHIP_DENOMS.length; i++) {
+      const d = CHIP_DENOMS[i];
+      if (rem >= d.val) {
+        if (highestIdx === -1) highestIdx = i;
+        const count = Math.min(4, Math.floor(rem / d.val));
+        for (let k = 0; k < count && chips.length < limit; k++) {
+          chips.push(d.cls);
+        }
+        rem -= count * d.val;
+      }
+    }
+    if (chips.length === 0) chips.push('chip-blue');
+    if (highestIdx === -1) highestIdx = CHIP_DENOMS.length - 1;
+
+    // Ensure larger bets visibly form richer, taller stacks than small bets
+    let minTarget = 1;
+    if (safeAmt >= 20000) minTarget = 11;
+    else if (safeAmt >= 10000) minTarget = 9;
+    else if (safeAmt >= 5000) minTarget = 7;
+    else if (safeAmt >= 2500) minTarget = 6;
+    else if (safeAmt >= 1000) minTarget = 5;
+    else if (safeAmt >= 500) minTarget = 4;
+    else if (safeAmt >= 100) minTarget = 2;
+    const goal = Math.min(limit, minTarget);
+    let fillIdx = Math.min(CHIP_DENOMS.length - 1, highestIdx + 1);
+    while (chips.length < goal) {
+      chips.push(CHIP_DENOMS[fillIdx].cls);
+      if (fillIdx < CHIP_DENOMS.length - 1) fillIdx++;
+    }
+    return chips;
   }
 
-  function renderChipStackHTML(amount) {
-    const colors = getChipColorsForAmount(amount);
-    return `<div class="chip-stack-mini">${colors.map(c => `<span class="poker-chip ${c}"></span>`).join('')}</div>`;
+  function getChipColorsForAmount(amount, maxChips = 6) {
+    return getChipBreakdownForAmount(amount, maxChips);
+  }
+
+  function renderChipStackHTML(amount, maxCols = 2) {
+    const colors = getChipBreakdownForAmount(amount, Math.max(1, maxCols) * 4);
+    const cols = [];
+    for (let i = 0; i < colors.length; i += 4) {
+      cols.push(colors.slice(i, i + 4));
+    }
+    return `<div class="chip-stacks-group">${cols.map(col => `<div class="chip-stack-mini">${col.map(c => `<span class="poker-chip ${c}"></span>`).join('')}</div>`).join('')}</div>`;
   }
 
   function getVisualCoordsForSeat(actualSeat) {
@@ -2906,41 +3146,175 @@
   function animateChipsFlight(fromSeat, toCenter = true, amount = 100, targetSeat = -1) {
     const fxLayer = document.getElementById('fx-layer');
     if (!fxLayer) return;
-    const start = fromSeat === -1 ? { x: 50, y: 40 } : getVisualCoordsForSeat(fromSeat);
-    const end = toCenter ? { x: 50, y: 40 } : getVisualCoordsForSeat(targetSeat);
-    const colors = getChipColorsForAmount(amount);
+    const safeAmount = Math.max(0, Math.round(Number(amount) || 0));
+    const start = fromSeat === -1 ? { x: 50, y: 39 } : getVisualCoordsForSeat(fromSeat);
+    const end = toCenter ? { x: 50, y: 39 } : getVisualCoordsForSeat(targetSeat);
+    const colors = getChipBreakdownForAmount(safeAmount, toCenter ? 12 : 16);
     const fw = fxLayer.clientWidth || 360;
     const fh = fxLayer.clientHeight || 420;
     const sxPx = (start.x / 100) * fw;
     const syPx = (start.y / 100) * fh;
+    const baseDelay = toCenter ? 20 : 220;
+    const stepDelay = toCenter ? 32 : 34;
+
+    if (!toCenter && colors.length > 0) {
+      setTimeout(() => {
+        try { sfx.playChip(Math.min(5, Math.max(2, Math.ceil(colors.length / 3)))); } catch (e) {}
+      }, baseDelay);
+    }
 
     colors.forEach((cls, idx) => {
       const chip = document.createElement('div');
       chip.className = `flying-chip poker-chip ${cls}`;
       chip.style.left = '0px';
       chip.style.top = '0px';
-      chip.style.transform = `translate3d(${sxPx.toFixed(1)}px, ${syPx.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.95)`;
+      const jitterStartX = (Math.random() - 0.5) * 8;
+      const jitterStartY = (Math.random() - 0.5) * 6;
+      chip.style.transform = `translate3d(${(sxPx + jitterStartX).toFixed(1)}px, ${(syPx + jitterStartY).toFixed(1)}px, 0) translate(-50%, -50%) scale(0.92)`;
       fxLayer.appendChild(chip);
 
       setTimeout(() => {
-        const exPx = ((end.x + (Math.random() - 0.5) * 3) / 100) * fw;
-        const eyPx = ((end.y + (Math.random() - 0.5) * 3) / 100) * fh;
-        chip.style.transform = `translate3d(${exPx.toFixed(1)}px, ${eyPx.toFixed(1)}px, 0) translate(-50%, -50%) scale(1.08)`;
-      }, 25 + idx * 55);
+        const spread = toCenter ? 3.8 : 2.6;
+        const exPx = ((end.x + (Math.random() - 0.5) * spread) / 100) * fw;
+        const eyPx = ((end.y + (Math.random() - 0.5) * spread) / 100) * fh;
+        chip.style.transform = `translate3d(${exPx.toFixed(1)}px, ${eyPx.toFixed(1)}px, 0) translate(-50%, -50%) scale(1.06)`;
+      }, baseDelay + idx * stepDelay);
 
       setTimeout(() => {
         chip.style.opacity = '0';
-        setTimeout(() => chip.remove(), 260);
-      }, 560 + idx * 55);
+        setTimeout(() => chip.remove(), 240);
+      }, baseDelay + 430 + idx * stepDelay);
     });
 
     if (toCenter) {
+      if (safeAmount > 0) {
+        const tag = document.createElement('div');
+        tag.className = 'flying-amount-tag';
+        tag.textContent = safeAmount.toLocaleString();
+        tag.style.left = '0px';
+        tag.style.top = '0px';
+        tag.style.transform = `translate3d(${sxPx.toFixed(1)}px, ${(syPx - 14).toFixed(1)}px, 0) translate(-50%, -50%)`;
+        fxLayer.appendChild(tag);
+        const exPx = (end.x / 100) * fw;
+        const eyPx = (end.y / 100) * fh - 16;
+        setTimeout(() => {
+          tag.style.transform = `translate3d(${exPx.toFixed(1)}px, ${eyPx.toFixed(1)}px, 0) translate(-50%, -50%) scale(1.05)`;
+        }, 30);
+        setTimeout(() => {
+          tag.style.opacity = '0';
+          setTimeout(() => tag.remove(), 260);
+        }, 470);
+      }
       const potEl = document.getElementById('pot-display');
       if (potEl) {
-        potEl.style.transform = 'scale(1.12)';
-        setTimeout(() => { potEl.style.transform = 'scale(1)'; }, 260);
+        setTimeout(() => {
+          potEl.style.transform = 'scale(1.14)';
+          potEl.style.boxShadow = '0 0 18px rgba(250, 204, 21, 0.7)';
+          setTimeout(() => {
+            potEl.style.transform = 'scale(1)';
+            potEl.style.boxShadow = '';
+          }, 260);
+        }, 380);
       }
+    } else if (safeAmount > 0) {
+      const exPx = (end.x / 100) * fw;
+      const eyPx = (end.y / 100) * fh;
+      setTimeout(() => {
+        const winFloat = document.createElement('div');
+        winFloat.className = 'win-amount-float';
+        winFloat.textContent = `+${safeAmount.toLocaleString()} 🏆`;
+        winFloat.style.left = `${exPx.toFixed(1)}px`;
+        winFloat.style.top = `${Math.max(26, eyPx - 28).toFixed(1)}px`;
+        fxLayer.appendChild(winFloat);
+        setTimeout(() => winFloat.remove(), 2150);
+      }, 620);
     }
+  }
+
+  function computeClockwiseDealOrder(state) {
+    const empty = { orderedPlayers: [], delayByPlayerId: {} };
+    if (!state || !Array.isArray(state.players)) return empty;
+    const maxS = (state.config && state.config.maxSeats) ? state.config.maxSeats : 8;
+    const dealerSeat = typeof state.dealerSeat === 'number' ? state.dealerSeat : 0;
+    const inHand = state.players.filter(p => !p.folded && ((Array.isArray(p.holeCards) && p.holeCards.length === 2) || p.hasCards));
+    const orderedPlayers = [...inHand].sort((a, b) => {
+      const da = ((a.seatIndex - dealerSeat - 1) % maxS + maxS) % maxS;
+      const db = ((b.seatIndex - dealerSeat - 1) % maxS + maxS) % maxS;
+      return da - db;
+    });
+    const n = orderedPlayers.length;
+    const stepMs = 70;
+    const delayByPlayerId = {};
+    orderedPlayers.forEach((p, k) => {
+      delayByPlayerId[p.id] = {
+        d0: k * stepMs,
+        d1: (n * stepMs) + (k * stepMs)
+      };
+    });
+    return { orderedPlayers, delayByPlayerId };
+  }
+
+  function animateDealHoleCards(orderedPlayers) {
+    const fxLayer = document.getElementById('fx-layer');
+    if (!fxLayer || !Array.isArray(orderedPlayers) || orderedPlayers.length === 0) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const fw = fxLayer.clientWidth || 360;
+    const fh = fxLayer.clientHeight || 420;
+    const deckX = fw * 0.5;
+    const deckY = fh * 0.34;
+    const shoe = document.createElement('div');
+    shoe.className = 'dealer-deck-shoe';
+    shoe.style.left = `${deckX.toFixed(1)}px`;
+    shoe.style.top = `${deckY.toFixed(1)}px`;
+    fxLayer.appendChild(shoe);
+
+    const n = orderedPlayers.length;
+    const stepMs = 70;
+    let lastCardDelay = 0;
+
+    for (let round = 0; round < 2; round++) {
+      orderedPlayers.forEach((p, k) => {
+        const delay = (round * n * stepMs) + (k * stepMs);
+        lastCardDelay = Math.max(lastCardDelay, delay);
+        const isMe = p.id === userProfile.id;
+        const target = isMe ? { x: 50, y: 95 } : getVisualCoordsForSeat(p.seatIndex);
+        const tx = (target.x / 100) * fw;
+        const ty = (target.y / 100) * fh - (isMe ? 0 : 12);
+
+        setTimeout(() => {
+          const fc = document.createElement('div');
+          fc.className = 'flying-deal-card';
+          fc.style.left = '0px';
+          fc.style.top = '0px';
+          const rotStart = ((k % 2 === 0 ? -1 : 1) * 10);
+          fc.style.transform = `translate3d(${deckX.toFixed(1)}px, ${deckY.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.95) rotate(${rotStart}deg)`;
+          fxLayer.appendChild(fc);
+
+          if ((round * n + k) % 2 === 0) {
+            try { sfx.playCardDeal(0); } catch (e) {}
+          }
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              const rotEnd = round === 0 ? -6 : 6;
+              fc.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.86) rotate(${rotEnd}deg)`;
+            });
+          });
+
+          setTimeout(() => {
+            fc.style.opacity = '0';
+            setTimeout(() => fc.remove(), 150);
+          }, 265);
+        }, delay);
+      });
+    }
+
+    setTimeout(() => {
+      shoe.style.opacity = '0';
+      shoe.style.transform = 'translate(-50%, -50%) scale(0.85)';
+      setTimeout(() => shoe.remove(), 280);
+    }, lastCardDelay + 240);
   }
 
   let splashShownForTable = false;
@@ -3105,6 +3479,7 @@
   function onHandNumberChanged(newHandNum) {
     if (newHandNum === lastObservedHandNumber) return;
     lastObservedHandNumber = newHandNum;
+    renderedCardIds.clear();
     allInHandOrder = 0;
     resetReactionCooldownForNewHand();
     updateTableCracksForHand(newHandNum);
@@ -5558,6 +5933,7 @@
     if (turnTimerInterval) { clearInterval(turnTimerInterval); turnTimerInterval = null; }
     if (championModalTimer) { clearTimeout(championModalTimer); championModalTimer = null; }
     serverClockOffsetMs = 0;
+    lastDealtHandKey = '';
     if (nextHandTimeout) { clearTimeout(nextHandTimeout); nextHandTimeout = null; }
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     if (migrationTimer) { clearTimeout(migrationTimer); migrationTimer = null; }
@@ -5776,6 +6152,13 @@
     const dealDelayMs = (opts && typeof opts.dealDelayMs === 'number') ? opts.dealDelayMs : 0;
     const dealMode = (opts && opts.dealMode) ? opts.dealMode : 'comm';
     const forceHighlight = (opts && opts.forceHighlight) ? opts.forceHighlight : null;
+    const isShowdownHand = !!(opts && opts.isShowdownHand);
+    const isShowdownFlip = !!(opts && opts.isShowdownFlip);
+    const extraClass = (opts && opts.extraClass) ? opts.extraClass : '';
+    const dealFromX = (opts && typeof opts.dealFromX === 'number') ? opts.dealFromX : 0;
+    const dealFromY = (opts && typeof opts.dealFromY === 'number') ? opts.dealFromY : -48;
+    const dealDurMs = (opts && typeof opts.dealDurMs === 'number') ? opts.dealDurMs : 560;
+
     if (!card) {
       const backKey = opts && opts.backAnimKey ? opts.backAnimKey : '';
       let backAnimCls = '';
@@ -5784,7 +6167,7 @@
         backAnimCls = 'card-deal-hole';
       }
       const delayStyle = (backAnimCls && dealDelayMs > 0) ? ` style="--deal-delay:${dealDelayMs}ms"` : '';
-      return `<div class="playing-card card-back ${sizeClass} ${backAnimCls}"${delayStyle}></div>`;
+      return `<div class="playing-card card-back ${sizeClass} ${extraClass} ${backAnimCls}"${delayStyle}></div>`;
     }
     const animKey = keyPrefix + card.id;
     const isNew = !forceHighlight && !renderedCardIds.has(animKey);
@@ -5798,17 +6181,40 @@
       winCls = 'lh-dim-card';
     } else {
       const hasShowdownWinners = !!(gameState && gameState.phase === 'SHOWDOWN' && Array.isArray(gameState.winningCardIds) && gameState.winningCardIds.length > 0);
-      winCls = isWinner ? 'winner-card' : (hasShowdownWinners ? 'dim-card' : '');
+      if (isWinner) winCls = 'winner-card';
+      else if (isShowdownHand) winCls = 'showdown-clear-card';
+      else if (hasShowdownWinners) winCls = 'dim-card';
     }
-    const newCls = isNew ? (dealMode === 'hole' ? 'card-deal-hole' : 'card-new') : '';
-    const delayStyle = (isNew && dealDelayMs > 0) ? ` style="--deal-delay:${dealDelayMs}ms"` : '';
     const rName = SVG_RANK_NAMES[card.rank] || String(card.rank);
     const cdnUrl = `https://cdn.jsdelivr.net/gh/hayeah/playing-cards-assets@master/svg-cards/${rName}_of_${card.suit}.svg`;
     const fallbackUri = getFallbackCardDataUri(card);
+    const imgHtml = `<img src="${cdnUrl}" alt="${RANK_LABELS[card.rank]}${SUIT_SYMBOLS[card.suit]}" decoding="sync" loading="eager" draggable="false" onerror="this.onerror=null;this.src='${fallbackUri}'" />`;
+
+    const useComm3D = isNew && dealMode === 'comm';
+    const useDock3D = isNew && dealMode === 'dock';
+    const useShowdown3D = isNew && isShowdownFlip;
+    if (useComm3D || useDock3D || useShowdown3D) {
+      const wrapCls = useComm3D ? 'card-comm-deal-3d' : (useDock3D ? 'card-dock-deal-3d' : 'card-showdown-flip-3d');
+      const styleParts = [`--deal-delay:${dealDelayMs}ms`];
+      if (useComm3D) {
+        styleParts.push(`--deal-dur:${dealDurMs}ms`, `--deal-from-x:${dealFromX}px`, `--deal-from-y:${dealFromY}px`);
+      }
+      return `
+        <div class="card-3d-wrap ${wrapCls}" style="${styleParts.join(';')}">
+          <div class="card-3d-inner">
+            <div class="playing-card svg-face card-3d-face card-3d-front ${sizeClass} ${extraClass} ${isRed ? 'red' : ''} ${winCls}">${imgHtml}</div>
+            <div class="playing-card card-back card-3d-face card-3d-back ${sizeClass} ${extraClass}"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    const newCls = isNew ? (dealMode === 'hole' ? 'card-deal-hole' : 'card-new') : '';
+    const delayStyle = (isNew && dealDelayMs > 0) ? ` style="--deal-delay:${dealDelayMs}ms"` : '';
 
     return `
-      <div class="playing-card svg-face ${sizeClass} ${isRed ? 'red' : ''} ${winCls} ${newCls}"${delayStyle}>
-        <img src="${cdnUrl}" alt="${RANK_LABELS[card.rank]}${SUIT_SYMBOLS[card.suit]}" decoding="sync" loading="eager" draggable="false" onerror="this.onerror=null;this.src='${fallbackUri}'" />
+      <div class="playing-card svg-face ${sizeClass} ${extraClass} ${isRed ? 'red' : ''} ${winCls} ${newCls}"${delayStyle}>
+        ${imgHtml}
       </div>
     `;
   }
@@ -5867,7 +6273,7 @@
     document.getElementById('pot-amount').textContent = gameState.pot.toLocaleString();
     const potStackEl = document.getElementById('pot-chip-stack');
     if (potStackEl) {
-      potStackEl.innerHTML = getChipColorsForAmount(gameState.pot).map(c => `<span class="poker-chip ${c}"></span>`).join('');
+      potStackEl.innerHTML = renderChipStackHTML(gameState.pot, 3);
     }
     const isShowdownSpotlight = (gameState.phase === 'SHOWDOWN' && Array.isArray(gameState.winnerIds) && gameState.winnerIds.length > 0);
     const dimOverlay = document.getElementById('showdown-dim-overlay');
@@ -5960,21 +6366,39 @@
       commEl.dataset.sig = commSig;
       let commHtml = '';
       let newCommIdx = 0;
+      const commPrefix = 'h' + (gameState.handNumber || 0) + '_comm_';
+      const dealDurMs = gameState.communityCards.length <= 3 ? 560 : 640;
       for (let i = 0; i < 5; i++) {
         const c = gameState.communityCards[i];
         if (c) {
-          const isBrandNew = !renderedCardIds.has('comm_' + c.id);
-          const delayMs = isBrandNew ? (newCommIdx * 115) : 0;
+          const isBrandNew = !renderedCardIds.has(commPrefix + c.id);
+          const delayMs = isBrandNew ? (newCommIdx * 145) : 0;
           if (isBrandNew) {
-            if (newCommIdx > 0) setTimeout(() => { try { sfx.playDeal(); } catch(e) {} }, delayMs);
+            setTimeout(() => { try { sfx.playCardDeal(0); } catch (e) {} }, delayMs);
             newCommIdx++;
           }
-          commHtml += renderCardHTML(c, '', gameState.winningCardIds.includes(c.id), 'comm_', { dealDelayMs: delayMs, dealMode: 'comm' });
+          commHtml += renderCardHTML(c, '', gameState.winningCardIds.includes(c.id), commPrefix, {
+            dealDelayMs: delayMs,
+            dealMode: 'comm',
+            dealFromX: Math.round((2 - i) * 34),
+            dealFromY: -50,
+            dealDurMs
+          });
         } else {
           commHtml += `<div class="w-[46px] sm:w-[66px] h-[65px] sm:h-[94px] rounded-md sm:rounded-lg border border-dashed border-emerald-300/20 bg-black/15"></div>`;
         }
       }
       commEl.innerHTML = commHtml;
+    }
+
+    // Clockwise deck-to-seat flying deal animation (runs once per hand)
+    const { orderedPlayers: dealOrderedPlayers, delayByPlayerId: dealDelayMap } = computeClockwiseDealOrder(gameState);
+    if (gameState.handNumber > 0 && gameState.phase !== 'WAITING' && dealOrderedPlayers.length > 0) {
+      const handDealKey = `${gameState.handNumber}_${roomCode || 'local'}`;
+      if (lastDealtHandKey !== handDealKey) {
+        lastDealtHandKey = handDealKey;
+        animateDealHoleCards(dealOrderedPlayers);
+      }
     }
 
     // Rotate seat coordinates so local player is always at visual index 0 (bottom center)
@@ -6080,21 +6504,26 @@
       const isWinner = gameState.winnerIds.includes(pl.id);
 
       // Cards for this seat (respect fold-win muck: keep hidden unless winner chose Show)
+      const isShowdownContender = !!(gameState.phase === 'SHOWDOWN' && !pl.folded && (!gameState.winByFold || gameState.showWinnerCards) && Array.isArray(pl.holeCards) && pl.holeCards.length === 2);
       let cardsHtml = '';
       if (!pl.folded && (pl.holeCards.length === 2 || pl.hasCards)) {
         const allowShowdownReveal = gameState.phase === 'SHOWDOWN' && (!gameState.winByFold || gameState.showWinnerCards);
         const showFace = isMe || (allowShowdownReveal && pl.holeCards.length === 2);
         const c0 = showFace ? pl.holeCards[0] : null;
         const c1 = showFace ? pl.holeCards[1] : null;
-        const activeSeatCount = Math.max(2, gameState.players.filter(p => !p.folded && (p.holeCards.length === 2 || p.hasCards)).length);
-        const dealStep = 42;
-        const d0 = visualIdx * dealStep;
-        const d1 = (activeSeatCount * dealStep) + (visualIdx * dealStep);
+        const pDelays = dealDelayMap[pl.id] || { d0: 0, d1: 120 };
         const hPrefix = 'h' + (gameState.handNumber || 0) + '_seat_' + pl.id + '_';
+        const seatCardGap = isShowdownContender ? 'gap-0.5' : '-space-x-2 rtl:space-x-reverse';
+        const cardOpts0 = isShowdownContender
+          ? { isShowdownHand: true, isShowdownFlip: true, extraClass: 'showdown-reveal-card', dealDelayMs: visualIdx * 70 }
+          : { dealDelayMs: pDelays.d0 + 230, dealMode: 'hole', backAnimKey: hPrefix + 'b0' };
+        const cardOpts1 = isShowdownContender
+          ? { isShowdownHand: true, isShowdownFlip: true, extraClass: 'showdown-reveal-card', dealDelayMs: visualIdx * 70 + 80 }
+          : { dealDelayMs: pDelays.d1 + 230, dealMode: 'hole', backAnimKey: hPrefix + 'b1' };
         cardsHtml = `
-          <div class="flex -space-x-2 rtl:space-x-reverse justify-center -mb-2 z-10 relative">
-            ${renderCardHTML(c0, 'sm', c0 && gameState.winningCardIds.includes(c0.id), hPrefix + '0_', { dealDelayMs: d0, dealMode: 'hole', backAnimKey: hPrefix + 'b0' })}
-            ${renderCardHTML(c1, 'sm', c1 && gameState.winningCardIds.includes(c1.id), hPrefix + '1_', { dealDelayMs: d1, dealMode: 'hole', backAnimKey: hPrefix + 'b1' })}
+          <div class="flex ${seatCardGap} justify-center ${isShowdownContender ? '-mb-1 z-30' : '-mb-2 z-10'} relative">
+            ${renderCardHTML(c0, 'sm', c0 && gameState.winningCardIds.includes(c0.id), hPrefix + '0_', cardOpts0)}
+            ${renderCardHTML(c1, 'sm', c1 && gameState.winningCardIds.includes(c1.id), hPrefix + '1_', cardOpts1)}
           </div>
         `;
       }
@@ -6180,21 +6609,21 @@
                         : (isFoldedOnly ? 'border border-white/15' : 'border border-white/20')))));
 
       const isShowdownSpot = (gameState.phase === 'SHOWDOWN' && Array.isArray(gameState.winnerIds) && gameState.winnerIds.length > 0);
-      // Clean dimming without blur so pot & stacks remain crystal clear!
+      // Keep showdown contenders fully crisp & un-dimmed so their revealed hole cards are crystal clear!
       const nodeSpotClass = isWinner
         ? 'z-30 brightness-110'
-        : (isShowdownSpot ? 'opacity-55 brightness-75' : (isMyActiveTurn ? 'z-30' : ''));
+        : (isShowdownContender ? 'z-[26]' : (isShowdownSpot ? 'opacity-55 brightness-75' : (isMyActiveTurn ? 'z-30' : '')));
 
-      const avatarDimClass = isEliminated || isDisconnectedOut
+      const avatarDimClass = (isEliminated && !isShowdownContender) || isDisconnectedOut
         ? 'opacity-40 grayscale'
         : (isFoldedOnly ? 'opacity-65 grayscale-[65%]' : '');
-      const nameDimClass = isEliminated || isDisconnectedOut
+      const nameDimClass = (isEliminated && !isShowdownContender) || isDisconnectedOut
         ? 'opacity-45 grayscale'
         : (isFoldedOnly ? 'opacity-70' : '');
       const chipsClass = isEliminated || isDisconnectedOut
         ? 'text-gray-500 opacity-55'
         : 'text-amber-300';
-      const cardWrapDimClass = (isEliminated || isDisconnectedOut || isFoldedOnly) ? 'opacity-45 grayscale' : '';
+      const cardWrapDimClass = isShowdownContender ? '' : ((isEliminated || isDisconnectedOut || isFoldedOnly) ? 'opacity-45 grayscale' : '');
 
       const timerBarHtml = isTurn ? `
         <div class="w-full px-2 mt-0.5 flex items-center gap-1">
@@ -6296,15 +6725,17 @@
       ? (me.holeCards && me.holeCards.length === 2 ? me.holeCards : (myPrivateCardsHand === gameState.handNumber ? myPrivateCards : []))
       : [];
     if (hasActiveHole && myCards.length === 2) {
-      const dockSig = gameState.handNumber + '|' + myCards[0].id + ',' + myCards[1].id + '|' +
+      const dockSig = gameState.handNumber + '|' + gameState.phase + '|' + myCards[0].id + ',' + myCards[1].id + '|' +
         gameState.winningCardIds.includes(myCards[0].id) + ',' + gameState.winningCardIds.includes(myCards[1].id);
       if (dockCards.dataset.sig !== dockSig) {
         dockCards.dataset.sig = dockSig;
-        const dockRound2Delay = Math.max(2, gameState.players.filter(p => !p.folded && (p.holeCards.length === 2 || p.hasCards)).length) * 42;
+        const { delayByPlayerId } = computeClockwiseDealOrder(gameState);
+        const myDelays = (me && delayByPlayerId[me.id]) ? delayByPlayerId[me.id] : { d0: 0, d1: 140 };
+        const isMyShowdownHand = (gameState.phase === 'SHOWDOWN' && me && !me.folded);
         const dockPrefix = 'h' + (gameState.handNumber || 0) + '_dock_';
         dockCards.innerHTML =
-          renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), dockPrefix + '0_', { dealDelayMs: 0, dealMode: 'hole' }) +
-          renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), dockPrefix + '1_', { dealDelayMs: dockRound2Delay, dealMode: 'hole' });
+          renderCardHTML(myCards[0], 'lg', gameState.winningCardIds.includes(myCards[0].id), dockPrefix + '0_', { dealDelayMs: myDelays.d0 + 220, dealMode: 'dock', isShowdownHand: isMyShowdownHand }) +
+          renderCardHTML(myCards[1], 'lg', gameState.winningCardIds.includes(myCards[1].id), dockPrefix + '1_', { dealDelayMs: myDelays.d1 + 220, dealMode: 'dock', isShowdownHand: isMyShowdownHand });
       }
       const ev = evaluateBestHand([...myCards, ...gameState.communityCards]);
       handStrengthEl.textContent = ev.nameFa;
@@ -6617,6 +7048,7 @@
     myKnownRebuysUsed = 0;
     entryTauntUsed = false;
     lastObservedHandNumber = -1;
+    lastDealtHandKey = '';
     clearTableCracks();
     resetReactionCooldownForNewHand();
     startTurnClock();
