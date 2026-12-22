@@ -230,6 +230,10 @@
         width: 42px;
         height: 59px;
       }
+      .playing-card.sm.showdown-reveal-card {
+        width: 34px;
+        height: 48px;
+      }
       #community-cards {
         gap: 3px !important;
       }
@@ -4467,7 +4471,7 @@
     }
   }
 
-  function scheduleAutoNextHand(delayMs = 15000) {
+  function scheduleAutoNextHand(delayMs = 8000) {
     if (nextHandTimeout) clearTimeout(nextHandTimeout);
     fastForwardBots = false;
     if (checkTournamentOver()) return;
@@ -6302,21 +6306,26 @@
 
     const statusBanner = document.getElementById('table-status-banner');
     if (gameState.phase === 'SHOWDOWN') {
-      statusBanner.className = 'z-30 mt-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl bg-black/90 border border-amber-400/75 text-[11px] sm:text-xs font-black text-white text-center max-w-[92%] sm:max-w-[78%] shadow-[0_0_24px_rgba(251,191,36,0.32)] transition-all';
+      statusBanner.className = 'z-[46] mt-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-black/92 border border-amber-400/75 text-[10.5px] sm:text-xs font-black text-white text-center max-w-[66%] sm:max-w-[64%] whitespace-normal break-words shadow-[0_0_20px_rgba(251,191,36,0.28)] transition-all';
       const potRes = Array.isArray(gameState.potResults) ? gameState.potResults : [];
       if (potRes.length > 0 && !gameState.winByFold) {
         const rowsHtml = potRes.map((pr, idx) => {
           const divider = idx > 0 ? 'border-t border-white/15 pt-1 mt-1' : '';
           const potTag = potRes.length > 1
-            ? `<span class="text-[10px] font-mono text-amber-300/90 shrink-0" dir="ltr">${escapeHtmlSafe(pr.label)}</span>`
+            ? `<span class="text-[9.5px] sm:text-[10px] font-mono text-amber-300/90 shrink-0" dir="ltr">${escapeHtmlSafe(pr.label)}</span>`
             : (pr.isSplit ? `<span class="text-[10px] font-mono text-sky-300 shrink-0" dir="ltr">🤝 Split</span>` : `<span>🏆</span>`);
           const wLines = (pr.winners || []).map(w => {
             const col = getSeatNameColor(w.seatIndex || 0);
-            return `<div class="flex items-center justify-center flex-wrap gap-x-1.5 gap-y-0.5 leading-snug">
-              ${potTag}
-              <span style="color:${col};" class="font-black">${escapeHtmlSafe(w.name)}</span>
-              <span class="font-mono text-emerald-300 font-black" dir="ltr">+${Number(w.amount || 0).toLocaleString()}</span>
-              <span class="text-amber-200/95 font-bold text-[10px] sm:text-[11px]" dir="ltr">— ${escapeHtmlSafe(w.handEn || '')}</span>
+            const handLine = w.handEn
+              ? `<div class="text-[9.5px] sm:text-[10.5px] text-amber-200/95 font-bold leading-tight" dir="ltr">${escapeHtmlSafe(w.handEn)}</div>`
+              : '';
+            return `<div class="flex flex-col items-center leading-tight">
+              <div class="flex items-center justify-center flex-wrap gap-x-1 gap-y-0.5">
+                ${potTag}
+                <span style="color:${col};" class="font-black"><bdi dir="auto">${escapeHtmlSafe(w.name)}</bdi></span>
+                <span class="font-mono text-emerald-300 font-black" dir="ltr">+${Number(w.amount || 0).toLocaleString()}</span>
+              </div>
+              ${handLine}
             </div>`;
           }).join('');
           return `<div class="${divider}">${wLines}</div>`;
@@ -6335,12 +6344,21 @@
           for (const wp of winnersSorted) {
             const safeN = escapeHtmlSafe(wp.name);
             const col = getSeatNameColor(wp.seatIndex);
-            topLine = topLine.replace(safeN, `<span style="color:${col};" class="font-black">${safeN}</span>`);
+            topLine = topLine.replace(safeN, `<span style="color:${col};" class="font-black"><bdi dir="auto">${safeN}</bdi></span>`);
           }
         }
+        const exIdx = topLine.indexOf('! ');
+        let topHtml;
+        if (exIdx !== -1) {
+          const greetingLine = topLine.slice(0, exIdx + 1);
+          const detailLine = topLine.slice(exIdx + 2);
+          topHtml = `<div class="leading-snug">${greetingLine}</div><div class="leading-snug mt-0.5 text-[10px] sm:text-[11px] text-emerald-100">${detailLine}</div>`;
+        } else {
+          topHtml = `<div class="leading-snug">${topLine}</div>`;
+        }
         statusBanner.innerHTML = bottomLine
-          ? `<div class="leading-snug">${topLine}</div><div class="text-[10px] sm:text-xs font-extrabold text-amber-300 mt-0.5 leading-snug" dir="ltr">${bottomLine}</div>`
-          : `<div class="leading-snug">${topLine}</div>`;
+          ? `${topHtml}<div class="text-[10px] sm:text-xs font-extrabold text-amber-300 mt-0.5 leading-snug" dir="ltr">${bottomLine}</div>`
+          : topHtml;
       }
       if ((gameState.nextHandDeadline || gameState.showCardsDeadline || gameState.rebuyDeadline) && !nextHandCountdownInterval) ensureNextHandCountdownTicker();
     } else {
@@ -6516,6 +6534,15 @@
       const isDealer = gameState.dealerSeat === pl.seatIndex;
       const isWinner = gameState.winnerIds.includes(pl.id);
 
+      // Seat zone flags (shared by cards, bet badges, and kick button)
+      const isBottomSeat = pos.y >= 85;
+      const isTopSeat = pos.y <= 15;
+      const isMidSide = (pos.y > 36 && pos.y < 64) && (pos.x <= 18 || pos.x >= 82);
+      const isTopCorner = !isTopSeat && pos.y <= 36;
+      const isBottomCorner = !isBottomSeat && pos.y >= 64;
+      const isLeftSide = pos.x < 35;
+      const isRightSide = pos.x > 65;
+
       // Cards for this seat (respect fold-win muck: keep hidden unless winner chose Show)
       const isShowdownContender = !!(gameState.phase === 'SHOWDOWN' && !pl.folded && (!gameState.winByFold || gameState.showWinnerCards) && Array.isArray(pl.holeCards) && pl.holeCards.length === 2);
       let cardsHtml = '';
@@ -6526,7 +6553,12 @@
         const c1 = showFace ? pl.holeCards[1] : null;
         const pDelays = dealDelayMap[pl.id] || { d0: 0, d1: 120 };
         const hPrefix = 'h' + (gameState.handNumber || 0) + '_seat_' + pl.id + '_';
-        const seatCardGap = isShowdownContender ? 'gap-0.5' : '-space-x-2 rtl:space-x-reverse';
+        const seatCardGap = (isMidSide && isShowdownContender)
+          ? '-space-x-1.5 sm:gap-0.5'
+          : (isShowdownContender ? 'gap-0.5' : '-space-x-2 rtl:space-x-reverse');
+        const midCardNudge = (isMidSide && isShowdownContender)
+          ? (isLeftSide ? '-translate-x-1 sm:translate-x-0' : 'translate-x-1 sm:translate-x-0')
+          : '';
         const cardOpts0 = isShowdownContender
           ? { isShowdownHand: true, isShowdownFlip: true, extraClass: 'showdown-reveal-card', dealDelayMs: visualIdx * 70 }
           : { dealDelayMs: pDelays.d0 + 310, dealMode: 'hole', backAnimKey: hPrefix + 'b0' };
@@ -6534,7 +6566,7 @@
           ? { isShowdownHand: true, isShowdownFlip: true, extraClass: 'showdown-reveal-card', dealDelayMs: visualIdx * 70 + 80 }
           : { dealDelayMs: pDelays.d1 + 310, dealMode: 'hole', backAnimKey: hPrefix + 'b1' };
         cardsHtml = `
-          <div class="flex ${seatCardGap} justify-center ${isShowdownContender ? '-mb-1 z-30' : '-mb-2 z-10'} relative">
+          <div class="flex ${seatCardGap} justify-center ${isShowdownContender ? '-mb-1 z-30' : '-mb-2 z-10'} ${midCardNudge} relative">
             ${renderCardHTML(c0, 'sm', c0 && gameState.winningCardIds.includes(c0.id), hPrefix + '0_', cardOpts0)}
             ${renderCardHTML(c1, 'sm', c1 && gameState.winningCardIds.includes(c1.id), hPrefix + '1_', cardOpts1)}
           </div>
@@ -6553,14 +6585,6 @@
       };
 
       // Collision-free bet chip vectors for all 8 seats in fullscreen & non-fullscreen
-      const isBottomSeat = pos.y >= 85;
-      const isTopSeat = pos.y <= 15;
-      const isMidSide = (pos.y > 36 && pos.y < 64) && (pos.x <= 18 || pos.x >= 82);
-      const isTopCorner = !isTopSeat && pos.y <= 36;
-      const isBottomCorner = !isBottomSeat && pos.y >= 64;
-      const isLeftSide = pos.x < 35;
-      const isRightSide = pos.x > 65;
-
       let betPosClass = 'top-full left-1/2 -translate-x-1/2 mt-1';
       if (isBottomSeat) {
         betPosClass = 'bottom-full left-1/2 -translate-x-1/2 mb-1';
